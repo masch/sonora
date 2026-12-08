@@ -63,7 +63,7 @@
         "@sonora/shared": "workspace:*",
         "drizzle-orm": "0.45.4",
         "hono": "4.13.21",
-        "mercadopago": "3.6.1",
+        "mercadopago": "3.7.0",
         "pg": "8.23.1",
         "qrcode": "1.5.4",
       },
@@ -2537,7 +2537,7 @@
 
     "memoize-one": ["memoize-one@5.2.1", "", {}, "sha512-zYiwtZUcYyXKo/np96AGZAckk+FWWsUdJ3cHGGmld7+AhvcWmQyGCYUh1hc4Q/pkOhb65dQR/pqCyK0cOaHz4Q=="],
 
-    "mercadopago": ["mercadopago@3.6.1", "", {}, "sha512-JFgKCSRHMxkS1p12VMIcpI/Zki739J+5lbpl7PB0O8WHaFl4SFKQnm9paX/gqBQeh211Ozc498D49Fbe3U1jEw=="],
+    "mercadopago": ["mercadopago@3.7.0", "", {}, "sha512-yFXBDGqZKGV3spYyXppi38WV5AlD1tDFB5gHO1bfj+BvUstDiBwGr0S6U8rc5ewtvkhgwMkOh1A0Bg/oYvpEsQ=="],
 
     "merge-descriptors": ["merge-descriptors@1.0.3", "", {}, "sha512-gaNvAS7TZ897/rVaZ0nMtAyxNyi/pdbjbAwUpFQpN70GqnVfOiXpeUUMKRBmzXaSQ8DdTX4/0ms62r2K+hE6mQ=="],
 
