@@ -130,6 +130,9 @@ describe('Home screen (Redesigned)', () => {
     for (const themeKey of HOME_THEME_KEYS) {
       expect(await findByText(`experiences.categories.${themeKey}`)).toBeTruthy();
       expect(await findByTestId(`explore-theme-${themeKey}-menu`)).toBeTruthy();
+      expect((await findByTestId(`explore-theme-${themeKey}-menu`)).props.accessibilityRole).toBe(
+        'button',
+      );
     }
 
     mockPush.mockClear();

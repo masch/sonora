@@ -4,6 +4,7 @@ export const ROUTES = {
   HOME: 'index',
   DERIVAS: ENTITY_NAMES.DERIVAS,
   POETICS: ENTITY_NAMES.POETICS,
+  THEME: 'theme',
   EXPLORE: 'explore',
   SETTINGS: 'settings',
   MESSAGES: 'messages',

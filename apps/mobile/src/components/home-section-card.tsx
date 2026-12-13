@@ -39,6 +39,7 @@ export function HomeSectionCard({
   return (
     <TwPressable
       onPress={onPress}
+      accessibilityRole="button"
       accessibilityLabel={label}
       testID={testID}
       className="flex-row items-center justify-between px-6 py-5 rounded-[24px] active:opacity-75"

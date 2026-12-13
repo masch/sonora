@@ -176,6 +176,10 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name={`${ROUTES.POETICS}/[id]`} options={{ headerShown: true }} />
+        {/* A theme list is opened from a home card, and this stack draws no tab bar to
+            return with: without its own header the walker would be left with the
+            platform gesture alone. Same reason `poetics/[id]` enables its own. */}
+        <Stack.Screen name={`${ROUTES.THEME}/[key]`} options={{ headerShown: true }} />
       </Stack>
       <GlobalAudioPlayer />
       <InterruptConfirmationModal />

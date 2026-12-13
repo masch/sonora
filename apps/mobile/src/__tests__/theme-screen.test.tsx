@@ -1,5 +1,5 @@
 import ThemeScreen from '@/app/theme/[key]';
-import { render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 const mockThemes = [
   { key: 'somos-raices', labelKey: 'experiences.categories.somos-raices', order: 5 },
@@ -36,9 +36,24 @@ const mockExperiences = [
 ];
 
 let mockParams: Record<string, string> = { key: 'somos-raices' };
+const mockBack = jest.fn();
+const mockReplace = jest.fn();
+let mockCanGoBack = true;
+let mockStackOptions: { headerLeft?: () => React.ReactElement } = {};
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn() }),
+  Stack: {
+    Screen: ({ options }: { options: typeof mockStackOptions }) => {
+      mockStackOptions = options;
+      return null;
+    },
+  },
+  useRouter: () => ({
+    push: jest.fn(),
+    back: mockBack,
+    replace: mockReplace,
+    canGoBack: () => mockCanGoBack,
+  }),
   useLocalSearchParams: () => mockParams,
   useFocusEffect: jest.fn(),
 }));
@@ -90,6 +105,10 @@ jest.mock('@/components/home-audio-player', () => ({
 describe('Theme screen', () => {
   beforeEach(() => {
     mockParams = { key: 'somos-raices' };
+    mockCanGoBack = true;
+    mockStackOptions = {};
+    mockBack.mockClear();
+    mockReplace.mockClear();
   });
 
   it('lists only the experiences of the theme in the route', async () => {
@@ -122,5 +141,37 @@ describe('Theme screen', () => {
 
     expect(queryByTestId('category-chip-all')).toBeNull();
     expect(queryByTestId('category-chip-somos-raices')).toBeNull();
+  });
+
+  it('carries a visible way back, since this stack draws no tab bar', async () => {
+    const { getByText } = await render(<ThemeScreen />);
+
+    await waitFor(() => {
+      expect(getByText('Somos raíces')).toBeTruthy();
+    });
+
+    expect(typeof mockStackOptions.headerLeft).toBe('function');
+
+    const header = await render(mockStackOptions.headerLeft!());
+    fireEvent.press(header.getByTestId('theme-back-button'));
+
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('goes home when there is no stack to pop', async () => {
+    mockCanGoBack = false;
+
+    const { getByText } = await render(<ThemeScreen />);
+
+    await waitFor(() => {
+      expect(getByText('Somos raíces')).toBeTruthy();
+    });
+
+    const header = await render(mockStackOptions.headerLeft!());
+    fireEvent.press(header.getByTestId('theme-back-button'));
+
+    expect(mockReplace).toHaveBeenCalledWith('/');
+    expect(mockBack).not.toHaveBeenCalled();
   });
 });
