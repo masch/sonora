@@ -1,6 +1,7 @@
 export { z } from 'zod';
 export * from './feedback';
 export * from './experiences';
+export * from './home';
 export * from './geo/proximity';
 export * from './schemas/config';
 export * from './schemas/proximity';

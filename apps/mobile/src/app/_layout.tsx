@@ -15,7 +15,7 @@ import {
   usePathname,
 } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { RuntimeColors } from '@/constants/theme';
 
@@ -57,10 +57,21 @@ AnalyticsService.initializeGlobalErrorTracking();
 // Keep splash visible while fonts load
 SplashScreen.preventAutoHideAsync();
 
+/**
+ * How long the splash may wait for the config cache before drawing the defaults.
+ *
+ * The cache read is one storage lookup, so this ceiling only bites when storage
+ * hangs; the app then opens with the compiled config, which hides no home card.
+ */
+const CONFIG_ANSWER_WAIT_MS = 400;
+
 export default function RootLayout() {
   const { isDark } = useColorScheme();
 
   const [fontsLoaded, fontError] = useFonts(fontConfig.expoFontMap());
+  // A font that failed to load is not a reason to keep the splash: the app draws with
+  // the fallback and the walker gets in.
+  const fontsReady = fontsLoaded || Boolean(fontError);
 
   // Initialize sync hooks on app load
   useFeedbackSync();
@@ -91,6 +102,18 @@ export default function RootLayout() {
   // Subscribe to version status
   const versionStatus = useRemoteConfigStore((s) => s.versionStatus);
 
+  // The splash also waits for the home's own configuration, so a card the server hides
+  // never paints and then disappears. The ceiling is the point: an AsyncStorage read
+  // that never settles must not keep the app closed, and falling through means the
+  // defaults draw — a blocklist with an empty default hides nothing.
+  const configAnswered = useRemoteConfigStore((s) => s.configAnswered);
+  const [configWaitExpired, setConfigWaitExpired] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setConfigWaitExpired(true), CONFIG_ANSWER_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
   // Check Terms and Conditions acceptance
   const termsCheck = useTermsCheck();
 
@@ -117,10 +140,10 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    if (fontsLoaded || fontError) {
+    if (fontsReady && (configAnswered || configWaitExpired)) {
       SplashScreen.hideAsync();
     }
-  }, [fontsLoaded, fontError]);
+  }, [fontsReady, configAnswered, configWaitExpired]);
 
   const themeColors = isDark ? RuntimeColors.dark : RuntimeColors.light;
   const baseTheme = isDark ? DarkTheme : DefaultTheme;
@@ -136,7 +159,7 @@ export default function RootLayout() {
     },
   };
 
-  if (!fontsLoaded && !fontError) {
+  if (!fontsReady || (!configAnswered && !configWaitExpired)) {
     return (
       <ThemeProvider value={navTheme}>
         <AnimatedSplashOverlay isReady={false} />

@@ -258,6 +258,22 @@ make api-create-coupon-staging \
 | `NOTES`         | Yes      | Description or group reference                                                               |
 | `MAX`           | No       | Max downloads/devices allowed (defaults to `1`)                                              |
 
+## Home Sections
+
+The home menu is a list of cards rendered from `apps/mobile/src/constants/home-sections.ts`. The server can hide any of them through `HOME_HIDDEN_SECTIONS`, a compiled constant in `apps/api/src/config/home.ts` published in the `/config` payload as `home.hiddenSections`.
+
+It is a **blocklist**: empty means every card is shown, so a stale cache, an unreachable API or a payload this build cannot parse can never empty the home. Add an id to hide a card, remove it to bring the card back, and deploy the API.
+
+| Section id              | Card                                 |
+| ----------------------- | ------------------------------------ |
+| `derivas`               | Derivas (trip list)                  |
+| `pausas-sonoras`        | Pausa sonora (track list)            |
+| `theme-somos-raices`    | Somos Raíces (theme list)            |
+| `theme-umepay-archivos` | Umepay Archivos (theme list)         |
+| `local-messages`        | Local messages (behind a build flag) |
+
+The id vocabulary lives in `packages/shared/src/home.ts` and is enforced by the config schema, so a typo fails the build instead of silently hiding nothing. Hiding a card never removes the screen behind it: the route, the tab and the list keep working.
+
 ## App Version Check
 
 The app enforces a minimum version via remote config. On `init()`, the store fetches config from the API, compares the installed version (from `app.config.ts` → `Constants.expoConfig.version`) against the server's `minimumVersion`, and sets a `versionStatus` that drives conditional UI.

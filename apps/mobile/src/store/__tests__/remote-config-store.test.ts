@@ -222,6 +222,7 @@ describe('RemoteConfigStore', () => {
       },
       audio: { rewindOffsetMs: 20000 },
       experiences: DEFAULT_REMOTE_CONFIG.experiences,
+      home: { hiddenSections: ['derivas'] },
       feedback: { syncIntervalSec: 300 },
       appVersion: { minimumVersion: '2.0.0', blockOlderVersions: true },
       social: { instagramHandle: 'sonora.derivapoetica' },
@@ -245,6 +246,31 @@ describe('RemoteConfigStore', () => {
 
     const state = useRemoteConfigStore.getState();
     expect(state.config).toEqual(cachedConfig);
+  });
+
+  it('reports an answer as soon as the cache read settles, before the network can fail', async () => {
+    // The splash waits on this flag, so it has to be true even on the worst cold start:
+    // no cache and no signal. Waiting for the network instead would hold the app closed
+    // for the whole retry budget.
+    useRemoteConfigStore.setState({ configAnswered: false });
+    mockGetCachedConfig.mockResolvedValue(null);
+    mockApiGet.mockRejectedValue(new Error('Offline'));
+
+    await useRemoteConfigStore.getState().init();
+
+    expect(useRemoteConfigStore.getState().configAnswered).toBe(true);
+  });
+
+  it('reports an answer even when the cache itself cannot be read', async () => {
+    // A storage that throws is still an answer: the defaults are what draws. Without
+    // this the splash would sit on its ceiling and the app would open late for nothing.
+    useRemoteConfigStore.setState({ configAnswered: false });
+    mockGetCachedConfig.mockRejectedValue(new Error('storage unavailable'));
+    mockApiGet.mockRejectedValue(new Error('Offline'));
+
+    await useRemoteConfigStore.getState().init();
+
+    expect(useRemoteConfigStore.getState().configAnswered).toBe(true);
   });
 
   it('sets error when API fails and no cache', async () => {
@@ -274,6 +300,34 @@ describe('RemoteConfigStore', () => {
     expect(state.config.geofence.trip.radiusMeters).toBe(50);
     expect(state.config.geofence.track.radiusMeters).toBe(50);
     expect(state.config.audio.rewindOffsetMs).toBe(10000);
+  });
+
+  it('hides the home sections the payload names', async () => {
+    mockApiGet.mockResolvedValue({
+      home: { hiddenSections: ['derivas', 'theme-somos-raices'] },
+    });
+
+    await useRemoteConfigStore.getState().init();
+
+    expect(useRemoteConfigStore.getState().config.home.hiddenSections).toEqual([
+      'derivas',
+      'theme-somos-raices',
+    ]);
+  });
+
+  it('hides no home section when the payload names one this build does not know', async () => {
+    // A blocklist has one safe failure mode: hiding nothing. An id from a newer server
+    // must not empty the home, and must not keep the rest of the payload from arriving.
+    mockApiGet.mockResolvedValue({
+      home: { hiddenSections: ['derivas', 'a-section-from-the-future'] },
+      audio: { rewindOffsetMs: 25000 },
+    });
+
+    await useRemoteConfigStore.getState().init();
+
+    const config = useRemoteConfigStore.getState().config;
+    expect(config.home.hiddenSections).toEqual([]);
+    expect(config.audio.rewindOffsetMs).toBe(25000);
   });
 
   it('keeps the remote map when its payload carries a nested field this build does not know', async () => {

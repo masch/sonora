@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { GEO_MODES } from '../geo/proximity';
+import { HomeSectionIdSchema } from '../home';
 import { DEFAULT_MAP_ARTIFACT_VERSION } from '../map/artifacts';
 import { DEFAULT_MAP_REGION } from '../map/regions';
 
@@ -206,6 +207,21 @@ export const RemoteConfigPayloadSchema = z.object({
    * below are the single source and `/config` publishes them unchanged.
    */
   experiences: ExperiencesConfigSchema.default(EXPERIENCES_CONFIG_DEFAULT),
+  /**
+   * Which home sections the server hides.
+   *
+   * A blocklist, so the empty default is the whole home: any payload that this build
+   * cannot validate leaves `[]` and the app shows every card. An id this build does
+   * not know fails the whole `home` object for the same reason — hiding nothing is
+   * the safe answer, never hiding everything.
+   */
+  home: z
+    .object({
+      hiddenSections: z.array(HomeSectionIdSchema),
+    })
+    // A payload published before this field existed must still parse, and its answer
+    // has to be the same one the compiled default gives: hide nothing.
+    .default({ hiddenSections: [] }),
   appVersion: RemoteConfigAppVersionSchema,
   social: RemoteConfigSocialSchema,
   /** Public map catalog. An empty `regions` means nothing is published yet. */
@@ -224,6 +240,7 @@ export const DEFAULT_REMOTE_CONFIG: RemoteConfigPayload = {
   audio: { rewindOffsetMs: 10000 },
   feedback: { syncIntervalSec: 30 },
   experiences: EXPERIENCES_CONFIG_DEFAULT,
+  home: { hiddenSections: [] },
   appVersion: { minimumVersion: '0.0.0', blockOlderVersions: false },
   social: {
     instagramHandle: 'sonora.derivapoetica',

@@ -17,6 +17,8 @@ export const ROUTES = {
       (title
         ? `/${ENTITY_NAMES.POETICS}/${id}?title=${encodeURIComponent(title)}`
         : `/${ENTITY_NAMES.POETICS}/${id}`) as import('expo-router').Href,
+    THEME: (themeKey: string) =>
+      `/theme/${encodeURIComponent(themeKey)}` as import('expo-router').Href,
     MESSAGES: '/messages',
   },
 } as const;

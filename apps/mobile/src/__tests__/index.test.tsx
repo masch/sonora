@@ -75,12 +75,15 @@ jest.mock('@/utils/social', () => ({
   sanitizeInstagramHandle: (h: string) => h.replace(/^@/, ''),
 }));
 
+let mockHiddenSections: string[] = [];
+
 jest.mock('@/store/remote-config-store', () => ({
   useRemoteConfigStore: jest.fn((selector?: (s: unknown) => unknown) => {
     const state = {
       config: {
         audio: { rewindOffsetMs: 10000 },
         social: { instagramHandle: 'sonora.derivapoetica' },
+        home: { hiddenSections: mockHiddenSections },
       },
     };
     return selector ? selector(state) : state;
@@ -92,8 +95,14 @@ jest.mock('expo-symbols', () => ({
 }));
 
 import HomeScreen, { SHOW_LOCAL_MESSAGES } from '@/app/(tabs)/index';
+import { HOME_THEME_KEYS } from '@/constants/home-sections';
+import { RuntimeColors, THEME_CARD_BG_COLOR_KEYS } from '@/constants/theme';
 
 describe('Home screen (Redesigned)', () => {
+  beforeEach(() => {
+    mockHiddenSections = [];
+  });
+
   it('renders home layout elements and menu items', async () => {
     const { getByText, getByTestId, queryByText, queryByTestId } = await render(<HomeScreen />);
 
@@ -113,6 +122,46 @@ describe('Home screen (Redesigned)', () => {
       expect(queryByText('home.localMessages')).toBeNull();
       expect(queryByTestId('local-messages-menu')).toBeNull();
     }
+  });
+
+  it('renders one card per home theme and navigates to its theme list', async () => {
+    const { findByTestId, findByText } = await render(<HomeScreen />);
+
+    for (const themeKey of HOME_THEME_KEYS) {
+      expect(await findByText(`experiences.categories.${themeKey}`)).toBeTruthy();
+      expect(await findByTestId(`explore-theme-${themeKey}-menu`)).toBeTruthy();
+    }
+
+    mockPush.mockClear();
+    await fireEvent.press(await findByTestId('explore-theme-somos-raices-menu'));
+    expect(mockPush).toHaveBeenCalledWith('/theme/somos-raices');
+
+    mockPush.mockClear();
+    await fireEvent.press(await findByTestId('explore-theme-umepay-archivos-menu'));
+    expect(mockPush).toHaveBeenCalledWith('/theme/umepay-archivos');
+  });
+
+  it('paints each theme card with its own palette colour', async () => {
+    const { getByTestId } = await render(<HomeScreen />);
+
+    for (const themeKey of HOME_THEME_KEYS) {
+      const paletteKey = THEME_CARD_BG_COLOR_KEYS[themeKey];
+
+      expect(getByTestId(`explore-theme-${themeKey}-menu`)).toHaveStyle({
+        backgroundColor: RuntimeColors.light[paletteKey],
+      });
+    }
+  });
+
+  it('hides the sections the server lists, and keeps the rest', async () => {
+    mockHiddenSections = ['theme-somos-raices'];
+
+    const { queryByTestId, getByTestId } = await render(<HomeScreen />);
+
+    expect(queryByTestId('explore-theme-somos-raices-menu')).toBeNull();
+    expect(getByTestId('explore-theme-umepay-archivos-menu')).toBeTruthy();
+    expect(getByTestId('explore-routes-menu')).toBeTruthy();
+    expect(getByTestId('explore-tracks-menu')).toBeTruthy();
   });
 
   it('renders without crashing', async () => {

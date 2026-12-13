@@ -11,6 +11,7 @@ import {
   type RemoteConfigPayload,
 } from '@sonora/shared';
 import type { Env, Variables } from '../index';
+import { HOME_HIDDEN_SECTIONS } from '../config/home';
 import { success } from '../middleware/problem-details';
 import { configGuard } from '../middleware/config-guard';
 import { envGuard } from '../middleware/env-guard';
@@ -226,6 +227,7 @@ configRouter.get('/', configGuard(), async (c) => {
       },
     },
     appVersion,
+    home: { hiddenSections: [...HOME_HIDDEN_SECTIONS] },
   } satisfies ServedRemoteConfigPayload);
 });
 
