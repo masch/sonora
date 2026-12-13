@@ -152,6 +152,8 @@ export const es = {
       community: 'Comunidad',
       children: 'Infantil',
       onboarding: 'Introducción',
+      'somos-raices': 'Somos Raíces',
+      'umepay-archivos': 'Umepay Archivos',
     },
     types: {
       track: 'Pausa sonora',
