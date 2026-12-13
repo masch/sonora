@@ -1,11 +1,13 @@
 import { AppLogo } from '@/components/app-logo';
-import { Icon } from '@/components/icon';
+import { HomeSectionCard } from '@/components/home-section-card';
 import { MapScrollScreenWrapper } from '@/components/map/map-scroll-lock';
 import { ThemedText } from '@/components/themed-text';
+import { HOME_SECTIONS } from '@/constants/home-sections';
 import { ROUTES } from '@/constants/routes';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useAppTranslation } from '@/hooks/use-translation';
-import { TwPressable, TwView } from '@/tw';
+import { useRemoteConfigStore } from '@/store/remote-config-store';
+import { TwView } from '@/tw';
 import { getExperienceIcon } from '@/utils/icons';
 import { useRouter } from 'expo-router';
 
@@ -18,15 +20,20 @@ export const SHOW_LOCAL_MESSAGES = false;
 /**
  * Renders the application home screen with navigation options and a Sonora map.
  *
+ * The section cards come from `HOME_SECTIONS`; this screen only decides their order,
+ * which one is optional, and which ones the server asked to hide.
+ *
  * @returns The rendered home screen.
  */
 export default function HomeScreen() {
   const router = useRouter();
   const { t } = useAppTranslation();
   const colors = useThemeColors();
-  const tripIcon = getExperienceIcon('trip');
-  const trackIcon = getExperienceIcon('track');
   const messageIcon = getExperienceIcon('general-feedback');
+  // A blocklist: an empty answer, or one this build cannot parse, keeps the whole home.
+  const hiddenSections = useRemoteConfigStore((state) => state.config.home.hiddenSections);
+  const sections = HOME_SECTIONS.filter((section) => !hiddenSections.includes(section.id));
+  const showLocalMessages = SHOW_LOCAL_MESSAGES && !hiddenSections.includes('local-messages');
 
   return (
     <MapScrollScreenWrapper
@@ -51,108 +58,28 @@ export default function HomeScreen() {
           {/* The Deriva world, or the still map where this build draws with Leaflet */}
           <HomeWorld />
 
-          {/* Explore trips */}
-          <TwPressable
-            onPress={() => router.push(ROUTES.PATH.DERIVAS)}
-            accessibilityLabel={t('experiences.types.trip')}
-            testID="explore-routes-menu"
-            className="flex-row items-center justify-between px-6 py-5 rounded-[24px] active:opacity-75"
-            style={{ backgroundColor: colors.homeExploreRoutesBg }}
-          >
-            <TwView className="flex-row items-center gap-4 flex-1">
-              <Icon
-                ios={tripIcon.ios}
-                android={tripIcon.android}
-                web={tripIcon.web}
-                size={24}
-                tintColor={colors.homeCardText}
-              />
-              <TwView className="flex-1">
-                <ThemedText className="text-lg font-bold" style={{ color: colors.homeCardText }}>
-                  {t('experiences.types.trip')}
-                </ThemedText>
-                <ThemedText className="text-sm mt-0.5" style={{ color: colors.homeCardSubtext }}>
-                  {t('home.exploreRoutesSub')}
-                </ThemedText>
-              </TwView>
-            </TwView>
-            <Icon
-              ios="chevron.right"
-              android="chevron_right"
-              web="chevron_right"
-              size={20}
-              tintColor={colors.homeCardText}
+          {sections.map((section) => (
+            <HomeSectionCard
+              key={section.id}
+              label={t(section.labelKey)}
+              subLabel={section.subLabelKey ? t(section.subLabelKey) : undefined}
+              icon={section.icon}
+              backgroundColor={colors[section.backgroundColor]}
+              onPress={() => router.push(section.href)}
+              testID={section.testID}
             />
-          </TwPressable>
-
-          {/* Explore Tracks */}
-          <TwPressable
-            onPress={() => router.push(ROUTES.PATH.POETICS)}
-            accessibilityLabel={t('experiences.types.track')}
-            testID="explore-tracks-menu"
-            className="flex-row items-center justify-between px-6 py-5 rounded-[24px] active:opacity-75"
-            style={{ backgroundColor: colors.homeExploreTracksBg }}
-          >
-            <TwView className="flex-row items-center gap-4 flex-1">
-              <Icon
-                ios={trackIcon.ios}
-                android={trackIcon.android}
-                web={trackIcon.web}
-                size={24}
-                tintColor={colors.homeCardText}
-              />
-              <TwView className="flex-1">
-                <ThemedText className="text-lg font-bold" style={{ color: colors.homeCardText }}>
-                  {t('experiences.types.track')}
-                </ThemedText>
-                <ThemedText className="text-sm mt-0.5" style={{ color: colors.homeCardSubtext }}>
-                  {t('home.exploreTracksSub')}
-                </ThemedText>
-              </TwView>
-            </TwView>
-            <Icon
-              ios="chevron.right"
-              android="chevron_right"
-              web="chevron_right"
-              size={20}
-              tintColor={colors.homeCardText}
-            />
-          </TwPressable>
+          ))}
 
           {/* Messages */}
-          {SHOW_LOCAL_MESSAGES && (
-            <TwPressable
+          {showLocalMessages && (
+            <HomeSectionCard
+              label={t('home.localMessages')}
+              subLabel={t('home.localMessagesSub')}
+              icon={messageIcon}
+              backgroundColor={colors.homeLocalMessagesBg}
               onPress={() => router.push(ROUTES.PATH.MESSAGES)}
-              accessibilityLabel={t('home.localMessages')}
               testID="local-messages-menu"
-              className="flex-row items-center justify-between px-6 py-5 rounded-[24px] active:opacity-75"
-              style={{ backgroundColor: colors.homeLocalMessagesBg }}
-            >
-              <TwView className="flex-row items-center gap-4 flex-1">
-                <Icon
-                  ios={messageIcon.ios}
-                  android={messageIcon.android}
-                  web={messageIcon.web}
-                  size={24}
-                  tintColor={colors.homeCardText}
-                />
-                <TwView className="flex-1">
-                  <ThemedText className="text-lg font-bold" style={{ color: colors.homeCardText }}>
-                    {t('home.localMessages')}
-                  </ThemedText>
-                  <ThemedText className="text-sm mt-0.5" style={{ color: colors.homeCardSubtext }}>
-                    {t('home.localMessagesSub')}
-                  </ThemedText>
-                </TwView>
-              </TwView>
-              <Icon
-                ios="chevron.right"
-                android="chevron_right"
-                web="chevron_right"
-                size={20}
-                tintColor={colors.homeCardText}
-              />
-            </TwPressable>
+            />
           )}
         </TwView>
 

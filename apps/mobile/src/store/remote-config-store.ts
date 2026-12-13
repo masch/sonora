@@ -142,6 +142,14 @@ interface RemoteConfigState {
    * already using. Before that point the cache is what draws.
    */
   liveConfigApplied: boolean;
+  /**
+   * Whether this run already has an answer to draw from, cache or default.
+   *
+   * Set when the cache read settles — success or failure — and before the network
+   * retries begin. The splash waits on this, so it must never wait for the network: a
+   * cold start without signal would hold the app closed for the whole retry budget.
+   */
+  configAnswered: boolean;
   /** Initialise config: read cache, fetch API, merge. Call once at app startup. */
   init: () => Promise<void>;
   /**
@@ -223,12 +231,15 @@ export const useRemoteConfigStore = create<RemoteConfigState>((set, get) => {
         set({ config: merged as RemoteConfigPayload });
       }
     } catch (err) {
-      // Cache read failed — ignore, defaults will be used
+      // A cache read failure is still an answer: the defaults are what draws, and the
+      // retries below get their chance. Announcing it here is what lets the splash go.
       logger.warn(
         '[RemoteConfigStore] Failed to read config cache',
         (err as Error)?.message ?? err,
       );
     }
+
+    set({ configAnswered: true });
 
     // A fresh cache is already an answer, so one failed attempt may settle on it.
     // A stale one is only what we happen to be showing, so the whole retry budget
@@ -322,6 +333,7 @@ export const useRemoteConfigStore = create<RemoteConfigState>((set, get) => {
     error: null,
     versionStatus: 'ok',
     liveConfigApplied: false,
+    configAnswered: false,
 
     init: runConfigRefresh,
 

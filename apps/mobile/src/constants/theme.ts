@@ -25,6 +25,8 @@ export const RuntimeColors = {
     homeExploreRoutesBg: '#7BE5C4',
     homeExploreTracksBg: '#A1C4FD',
     homeLocalMessagesBg: '#E8D7FF',
+    homeSomosRaicesBg: '#F8C8A8',
+    homeUmepayArchivosBg: '#CFE3A4',
     homeCardText: '#18181b',
     homeCardSubtext: '#52525b',
     // Tab Bar design colors from user palette image
@@ -47,6 +49,8 @@ export const RuntimeColors = {
     homeExploreRoutesBg: '#7BE5C4',
     homeExploreTracksBg: '#A1C4FD',
     homeLocalMessagesBg: '#E8D7FF',
+    homeSomosRaicesBg: '#F8C8A8',
+    homeUmepayArchivosBg: '#CFE3A4',
     homeCardText: '#18181b',
     homeCardSubtext: '#52525b',
     // Tab Bar design colors (dark version)
@@ -69,6 +73,19 @@ export const CARD_BG_COLOR_KEYS = {
   trip: 'homeExploreRoutesBg',
   track: 'homeExploreTracksBg',
   'general-feedback': 'homeLocalMessagesBg',
+} as const;
+
+/**
+ * Which palette entry each home theme card is drawn with.
+ *
+ * Separate from `CARD_BG_COLOR_KEYS` on purpose: that table answers "what colour is
+ * this format" and also paints the list rows, while these keys only colour the home
+ * card of a theme whose experiences all share the track surface. A theme without an
+ * entry here falls back to its format's colour.
+ */
+export const THEME_CARD_BG_COLOR_KEYS = {
+  'somos-raices': 'homeSomosRaicesBg',
+  'umepay-archivos': 'homeUmepayArchivosBg',
 } as const;
 
 export const SPLASH_COLORS = {

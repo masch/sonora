@@ -31,6 +31,7 @@ const fullPayload: RemoteConfigPayload = {
     gracePeriodStart: '2026-07-02T00:00:00Z',
     gracePeriodEnd: '2026-07-09T00:00:00Z',
   },
+  home: { hiddenSections: ['derivas', 'theme-somos-raices'] },
   social: {
     instagramHandle: 'sonora.derivapoetica',
   },
@@ -211,6 +212,8 @@ describe('RemoteConfigPayloadSchema', () => {
         },
         audio: { rewindOffsetMs: 10000 },
         feedback: { syncIntervalSec: 30 },
+        experiences: fullPayload.experiences,
+        home: fullPayload.home,
         appVersion: { minimumVersion: '1.0.0', blockOlderVersions: true },
         social: { instagramHandle: 'sonora.derivapoetica' },
         map: fullPayload.map,

@@ -151,8 +151,8 @@ export const en = {
       community: 'Community',
       children: 'Children',
       onboarding: 'Onboarding',
-      'somos-raices': 'Somos Raíces',
-      'umepay-archivos': 'Umepay Archivos',
+      'somos-raices': 'Somos raíces',
+      'umepay-archivos': 'Umepay archivos',
     },
     types: {
       track: 'Sonora pause',

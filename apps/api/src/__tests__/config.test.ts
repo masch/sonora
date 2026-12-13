@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import {
   DEFAULT_MAP_ARTIFACT_VERSION,
   DEFAULT_REMOTE_CONFIG,
+  HOME_SECTION_IDS,
   MAP_REGIONS,
   RemoteConfigPayloadSchema,
 } from '@sonora/shared';
@@ -101,6 +102,21 @@ describe('GET /config', () => {
     const appVersion = body.appVersion as Record<string, unknown>;
     expect(typeof appVersion.minimumVersion).toBe('string');
     expect(typeof appVersion.blockOlderVersions).toBe('boolean');
+  });
+
+  it('publishes the hidden home sections, naming only sections a build can render', async () => {
+    // The wire contract, not the value: an operator may add or remove an id from
+    // HOME_HIDDEN_SECTIONS without touching this test, but announcing an id outside
+    // the shared vocabulary would silently hide nothing on every device.
+    const res = await app.request('/config', {}, BINDINGS);
+    const body = (await res.json()) as { home: { hiddenSections: string[] } };
+
+    expect(Array.isArray(body.home.hiddenSections)).toBe(true);
+
+    const known = new Set<string>(HOME_SECTION_IDS);
+    for (const id of body.home.hiddenSections) {
+      expect(known.has(id)).toBe(true);
+    }
   });
 
   it('honors BYPASS_GEOFENCE_IOS_BROWSER env override', async () => {

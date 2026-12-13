@@ -32,9 +32,15 @@ async function fetchDynamicData() {
 export default function ExperiencesScreen({
   format,
   showChips = false,
+  themeKey,
 }: {
   format?: ExperienceFormat;
   showChips?: boolean;
+  /**
+   * Locks the list to one theme and titles the screen with its label. The theme
+   * chips are hidden while it is set.
+   */
+  themeKey?: string;
 }) {
   const params = useLocalSearchParams<{ format?: string }>();
   const lockedFormat = format || params.format;
@@ -46,6 +52,7 @@ export default function ExperiencesScreen({
   const initialFormat: ExperienceFormat = isFormatLocked
     ? (lockedFormat as ExperienceFormat)
     : 'track';
+  const isThemeLocked = Boolean(themeKey);
 
   const { t } = useAppTranslation();
   const [themesList, setThemesList] = useState<Theme[]>([]);
@@ -123,6 +130,7 @@ export default function ExperiencesScreen({
       isFormatLocked={isFormatLocked}
       initialFormat={initialFormat}
       showChips={showChips}
+      themeKey={isThemeLocked ? themeKey : undefined}
     />
   );
 }
@@ -133,18 +141,20 @@ function ExperiencesContent({
   isFormatLocked,
   initialFormat,
   showChips,
+  themeKey,
 }: {
   experiences: Experience[];
   themesList: Theme[];
   isFormatLocked: boolean;
   initialFormat: ExperienceFormat;
   showChips: boolean;
+  themeKey?: string;
 }) {
   const router = useRouter();
   const colors = useThemeColors();
   const { t } = useAppTranslation();
   const [selectedFormat, setSelectedFormat] = useState<ExperienceFormat>(initialFormat);
-  const [selectedTheme, setSelectedTheme] = useState<string>('all');
+  const [selectedTheme, setSelectedTheme] = useState<string>(themeKey ?? 'all');
   const [searchQuery, setSearchQuery] = useState('');
 
   const themeOptions = [
@@ -195,7 +205,9 @@ function ExperiencesContent({
       <TwView className="px-1">
         <TwView className="items-center py-4">
           <ThemedText className="text-xl font-bold tracking-widest text-text uppercase">
-            {t(`experiences.types.${selectedFormat}` as TranslationKeys)}
+            {themeKey
+              ? t(`experiences.categories.${themeKey}` as TranslationKeys)
+              : t(`experiences.types.${selectedFormat}` as TranslationKeys)}
           </ThemedText>
         </TwView>
 
@@ -247,7 +259,7 @@ function ExperiencesContent({
         </TwView>
       </TwView>
 
-      {showChips && (
+      {showChips && !themeKey && (
         <TwView className="mb-5">
           <TwScrollView
             horizontal
