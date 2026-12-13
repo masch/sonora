@@ -1,4 +1,4 @@
-import { TRACK_IMAGE_KEYS } from '@sonora/shared';
+import { TRACK_IMAGE_KEYS, en, es } from '@sonora/shared';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -7,6 +7,7 @@ import {
   baseExperiences,
   baseWaypoints,
   collectExperienceIds,
+  defaultThemes,
   seedExperiences,
 } from '../seed-data';
 import {
@@ -310,6 +311,34 @@ describe('seedExperiences — upsert + union-scoped waypoint replacement', () =>
     });
     expect(db.delete).toHaveBeenCalledTimes(1);
     expect(db.insert).toHaveBeenCalledTimes(baseExperiences.length);
+  });
+});
+
+describe('seeded theme labels — es/en coverage', () => {
+  function resolveLabel(bundle: unknown, dottedKey: string): unknown {
+    return dottedKey.split('.').reduce<unknown>((node, segment) => {
+      if (node && typeof node === 'object' && segment in node) {
+        return (node as Record<string, unknown>)[segment];
+      }
+      return undefined;
+    }, bundle);
+  }
+
+  it('resolves every seeded theme labelKey to a non-empty string in es and en', () => {
+    const bundles = [
+      ['es', es],
+      ['en', en],
+    ] as const;
+
+    const unresolved = defaultThemes.flatMap((theme) =>
+      bundles.flatMap(([lang, bundle]) => {
+        const value = resolveLabel(bundle, theme.labelKey);
+        const resolves = typeof value === 'string' && value.trim().length > 0;
+        return resolves ? [] : [`${lang}:${theme.labelKey}`];
+      }),
+    );
+
+    expect(unresolved).toEqual([]);
   });
 });
 
