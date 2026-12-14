@@ -194,6 +194,22 @@ describe('baseExperiences — the production Fuego track', () => {
   });
 });
 
+describe('baseExperiences — Somos Raíces order', () => {
+  it('lists the Somos Raíces tracks in the curated order', () => {
+    const titles = baseExperiences
+      .filter((e) => e.themeKey === 'somos-raices')
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+      .map((e) => e.title);
+    expect(titles).toEqual([
+      'Deja que tu cuerpo',
+      'Conexión y Charla de living',
+      'Ser un jardín y guitarreada',
+      'Recuerdos de Lavanda y Samba para la sanación',
+      'Copla Raíz',
+    ]);
+  });
+});
+
 describe('waypoints — every seeded trip can be walked', () => {
   it('gives every trip in the seed at least one stop', () => {
     // The gap this closes: a trip was added with no stops and the older check only looked at the
@@ -209,7 +225,7 @@ describe('waypoints — every seeded trip can be walked', () => {
   it('walks about 800 m from the pin through its three stops', () => {
     const trip = stagingShowcaseExperiences.find((row) => row.id === stagingShowcaseTripId);
     expect(trip).toBeDefined();
-    const stops = [...stagingShowcaseWaypoints].sort((a, b) => a.order - b.order);
+    const stops = [...stagingShowcaseWaypoints].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
     expect(stops.map((s) => s.order)).toEqual([1, 2, 3]);
     // The walk starts at the pin, so the pin is where the measurement starts.
     const meters = routeMeters([
@@ -300,6 +316,30 @@ describe('seedExperiences — upsert + union-scoped waypoint replacement', () =>
     // Waypoints are replaced in a single scoped delete.
     expect(db.delete).toHaveBeenCalledTimes(1);
     expect(db.delete.mock.results[0].value.where).toHaveBeenCalledTimes(1);
+  });
+
+  it('every seed row carries an explicit unique numeric order', () => {
+    const all = [...baseExperiences, ...stagingOnlyExperiences];
+    for (const exp of all) {
+      expect(Number.isInteger(exp.order), `missing order on ${exp.slug}`).toBe(true);
+      expect(exp.order, `non-positive order on ${exp.slug}`).toBeGreaterThan(0);
+    }
+    expect(new Set(all.map((e) => e.order)).size).toBe(all.length);
+  });
+
+  it("writes each row's explicit order unchanged", async () => {
+    const db = createMockDb();
+    await seedExperiences(db as never, {
+      themes: [],
+      experiences: baseExperiences as never[],
+      waypoints: [],
+    });
+
+    const writtenOrders = baseExperiences.map((_, index) => {
+      const result = db.insert.mock.results[index];
+      return result?.value.values.mock.calls[index][0].order;
+    });
+    expect(writtenOrders).toEqual(baseExperiences.map((e) => e.order));
   });
 
   it('deletes waypoints exactly once even when no waypoints are provided', async () => {

@@ -141,6 +141,7 @@ const trips: readonly NewExperience[] = [
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
     published: true,
+    order: 1,
     credits: [
       {
         role: 'realization',
@@ -180,6 +181,7 @@ const tracks: readonly NewExperience[] = [
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
     published: true,
+    order: 2,
     credits: [
       { role: 'text', names: 'Magali de Masi' },
       { role: 'voiceover', names: 'Mara Ticach' },
@@ -203,6 +205,7 @@ const tracks: readonly NewExperience[] = [
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
     published: false,
+    order: 3,
   },
   {
     id: 'f6c3a8d4-0001-5c9a-b2e1-4a5b6c7d8e9f',
@@ -221,6 +224,7 @@ const tracks: readonly NewExperience[] = [
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
     published: true,
+    order: 4,
   },
   {
     id: 'f6c3a8d4-0001-5c9a-b2e1-4a5b6c7d8e8f',
@@ -239,6 +243,7 @@ const tracks: readonly NewExperience[] = [
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
     published: true,
+    order: 5,
     credits: [{ role: 'text_and_voice', names: 'Camila Sandivares' }],
   },
   {
@@ -258,6 +263,7 @@ const tracks: readonly NewExperience[] = [
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
     published: true,
+    order: 6,
     credits: [
       { role: 'song', names: 'Nicolás Cabiati - Don Cisar' },
       { role: 'conversation', names: 'Charli - Nachugo' },
@@ -280,6 +286,7 @@ const tracks: readonly NewExperience[] = [
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
     published: true,
+    order: 7,
     credits: [
       { role: 'text_and_voice', names: 'Talis' },
       {
@@ -305,6 +312,7 @@ const tracks: readonly NewExperience[] = [
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
     published: true,
+    order: 8,
     credits: [
       { role: 'text_and_voice', names: 'Mara' },
       { role: 'notebook_assembly', names: 'Maga' },
@@ -328,6 +336,7 @@ const tracks: readonly NewExperience[] = [
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
     published: true,
+    order: 9,
     credits: [
       { role: 'text_and_guitar', names: 'Nati Tevelez' },
       { role: 'arrangements_and_guitar', names: 'Nico Cabiati' },
@@ -350,6 +359,7 @@ const tracks: readonly NewExperience[] = [
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
     published: true,
+    order: 10,
     credits: [
       { role: 'text', names: 'Centro' },
       { role: 'voiceover', names: 'Centro' },
@@ -372,6 +382,7 @@ const tracks: readonly NewExperience[] = [
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
     published: true,
+    order: 11,
     credits: [
       { role: 'text', names: 'Centro' },
       { role: 'voiceover', names: 'Centro' },
@@ -394,6 +405,7 @@ const tracks: readonly NewExperience[] = [
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
     published: true,
+    order: 12,
     credits: [
       { role: 'text', names: 'Centro' },
       { role: 'voiceover', names: 'Centro' },
@@ -416,6 +428,7 @@ const tracks: readonly NewExperience[] = [
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
     published: true,
+    order: 13,
     credits: [
       { role: 'text', names: 'Centro' },
       { role: 'voiceover', names: 'Centro' },
@@ -438,6 +451,7 @@ const tracks: readonly NewExperience[] = [
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
     published: true,
+    order: 14,
     credits: [
       { role: 'text', names: 'Centro' },
       { role: 'voiceover', names: 'Centro' },
@@ -460,6 +474,7 @@ const tracks: readonly NewExperience[] = [
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
     published: true,
+    order: 15,
     credits: [
       { role: 'text', names: 'Centro' },
       { role: 'voiceover', names: 'Centro' },
@@ -482,6 +497,7 @@ const tracks: readonly NewExperience[] = [
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
     published: true,
+    order: 16,
     credits: [
       { role: 'text', names: 'Centro' },
       { role: 'voiceover', names: 'Centro' },
