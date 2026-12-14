@@ -20,6 +20,11 @@ export const TRACK_IMAGE_KEYS = [
   'trips-deriva-centro-cover',
   'tracks-texto-maga-cover',
   'tracks-pajaros-chiricotes-cover',
+  'tracks-sr-copla-raiz-cover',
+  'tracks-sr-conexion-y-charla-de-living-cover',
+  'tracks-sr-deja-que-tu-cuerpo-cover',
+  'tracks-sr-recuerdos-de-lavanda-y-samba-para-la-sanacion-cover',
+  'tracks-sr-ser-un-jardin-y-guitarreada-cover',
 ] as const;
 export type TrackImageKey = (typeof TRACK_IMAGE_KEYS)[number];
 
