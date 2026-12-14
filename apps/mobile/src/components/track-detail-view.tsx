@@ -10,6 +10,7 @@ import ExperienceMapSwitch, { MAP_CARD_GUTTER_CLASS } from '@/components/map/exp
 import GeofenceBlockedBanner from '@/components/geofence-blocked-banner';
 import { GeofenceBlockedModal } from '@/components/geofence-blocked-modal';
 import { ExperienceCredits } from '@/components/experience-credits';
+import { ContributionSection } from '@/components/contribution-section';
 import { LeadCaptureButton } from '@/components/lead-capture-button';
 import type { PlayableExperience } from '@/data/experiences';
 import { useImmersionPlayer } from '@/hooks/use-immersion-player';
@@ -22,6 +23,7 @@ import { useFeedbackTrigger } from '@/hooks/use-feedback-trigger';
 import { useFeedbackSubmit } from '@/hooks/use-feedback-submit';
 import { useAudioRewind } from '@/hooks/use-audio-rewind';
 import { usePurchase } from '@/hooks/use-purchase';
+import { useContribution } from '@/hooks/use-contribution';
 import { useRefreshExperienceOnPurchase } from '@/hooks/use-refresh-experience-on-purchase';
 import { useGeofencePlaybackGuard } from '@/hooks/use-geofence-playback-guard';
 import { PaymentClient } from '@/services/payment-client';
@@ -109,6 +111,7 @@ export default function TrackDetailView({
   const userInitiatedPlayRef = useRef(false);
   const rewind = useAudioRewind();
   const [purchaseState, purchaseActions] = usePurchase(track.id, track.free, track.price);
+  const contribution = useContribution('track');
 
   const geofence = useOfflineGeofence(
     { latitude: track.latitude, longitude: track.longitude },
@@ -278,6 +281,16 @@ export default function TrackDetailView({
 
               <LeadCaptureButton source="track_detail" experienceId={track.id} />
             </TwView>
+
+            {/* Voluntary contribution, on a free experience only */}
+            {track.free && contribution.visible && (
+              <ContributionSection
+                alias={contribution.alias}
+                amount={contribution.amount}
+                showAmount={contribution.showAmount}
+                currency={contribution.currency}
+              />
+            )}
 
             {/* Credits */}
             <ExperienceCredits credits={track.credits} />

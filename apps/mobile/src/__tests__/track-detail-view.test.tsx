@@ -72,11 +72,39 @@ jest.mock('@/hooks/use-offline-geofence', () => ({
 
 // Controllable bypass switch (from remote-config store).
 const mockBypass = { current: false };
-jest.mock('@/store/remote-config-store', () => ({
-  useRemoteConfigStore: (selector: (s: unknown) => unknown) =>
-    selector({ config: { geofence: { bypassGeofence: mockBypass.current } } }),
-  useRemoteConfig: () => ({ config: { geofence: { bypassGeofence: mockBypass.current } } }),
-}));
+// Controllable contribution block: off by default, so every existing test renders the
+// detail exactly as it did before the block existed.
+const mockContribution = {
+  current: {
+    enabled: false,
+    alias: '',
+    amount: 0,
+    showAmount: { track: false, trip: false },
+    currency: 'ARS',
+  } as {
+    enabled: boolean;
+    alias: string;
+    amount: number;
+    showAmount: { track: boolean; trip: boolean };
+    currency: 'ARS';
+  },
+};
+jest.mock('@/store/remote-config-store', () => {
+  const { DEFAULT_REMOTE_CONFIG } = jest.requireActual('@sonora/shared');
+  // A faithful double: every consumer of the store sees a whole payload, so a block
+  // added to the config later reads its compiled default instead of `undefined`.
+  const state = () => ({
+    config: {
+      ...DEFAULT_REMOTE_CONFIG,
+      geofence: { ...DEFAULT_REMOTE_CONFIG.geofence, bypassGeofence: mockBypass.current },
+      contribution: mockContribution.current,
+    },
+  });
+  return {
+    useRemoteConfigStore: (selector: (s: unknown) => unknown) => selector(state()),
+    useRemoteConfig: () => state(),
+  };
+});
 
 // Mock BottomModal — RN <Modal> crashes in test renderer (React 19)
 jest.mock('@/components/ui/bottom-modal', () => {
@@ -237,6 +265,13 @@ beforeEach(() => {
   mockGeoffences.distanceMeters = null;
   mockGeoffences.requiredRadiusMeters = 50;
   mockBypass.current = false;
+  mockContribution.current = {
+    enabled: false,
+    alias: '',
+    amount: 0,
+    showAmount: { track: false, trip: false },
+    currency: 'ARS',
+  };
   mockExperience.geoMode = 'unrestricted';
   mockExperience.radiusMeters = null;
   mockDownloadState.localAudioUri = null;
@@ -248,6 +283,21 @@ beforeEach(() => {
 });
 
 describe('TrackDetailView (via TrackDetail screen)', () => {
+  it('shows the voluntary contribution block on a free track once an alias is set', async () => {
+    mockContribution.current = {
+      enabled: true,
+      alias: 'sonora.derivapoetica',
+      amount: 150000,
+      showAmount: { track: true, trip: true },
+      currency: 'ARS',
+    };
+
+    const { getByTestId } = await render(<TrackDetailScreen />);
+
+    expect(getByTestId('contribution-section')).toBeTruthy();
+    expect(getByTestId('contribution-alias').props.children).toBe('sonora.derivapoetica');
+  });
+
   it('renders the track title from metadata', async () => {
     const { getByText } = await render(<TrackDetailScreen />);
     await waitFor(() => {
