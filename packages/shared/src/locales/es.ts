@@ -153,7 +153,7 @@ export const es = {
       children: 'Infantil',
       onboarding: 'Introducción',
       'somos-raices': 'Somos raíces',
-      'umepay-archivos': 'Umepay archivos',
+      'umepay-archivos': 'Casa Tomada',
     },
     types: {
       track: 'Pausa sonora',
@@ -180,6 +180,13 @@ export const es = {
         'No estás cerca del punto de inicio del deriva. Vas a saltear la validación de ubicación. ¿Querés continuar?',
       cancel: 'Cancelar',
       continue: 'Continuar',
+    },
+    contribution: {
+      description:
+        'Sonora es un proyecto artístico autogestivo. Tu apoyo suma para seguir creando. Si te gusto, podes hacer tu contribución al siguiente alias:',
+      amountLabel: 'Monto sugerido',
+      copy: 'Copiar alias',
+      copied: 'Alias copiado',
     },
   },
   home: {

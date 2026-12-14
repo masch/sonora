@@ -152,7 +152,7 @@ export const en = {
       children: 'Children',
       onboarding: 'Onboarding',
       'somos-raices': 'Somos raíces',
-      'umepay-archivos': 'Umepay archivos',
+      'umepay-archivos': 'Casa Tomada',
     },
     types: {
       track: 'Sonora pause',
@@ -179,6 +179,13 @@ export const en = {
         'You are not near the starting location. Playing now will bypass this location check. Do you wish to continue?',
       cancel: 'Cancel',
       continue: 'Continue',
+    },
+    contribution: {
+      description:
+        'Sonora is a self-managed artistic project. Your support adds up to keep creating. If you like it, you can contribute to the following alias:',
+      amountLabel: 'Suggested amount',
+      copy: 'Copy alias',
+      copied: 'Alias copied',
     },
   },
   home: {

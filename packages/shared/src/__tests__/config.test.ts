@@ -32,6 +32,13 @@ const fullPayload: RemoteConfigPayload = {
     gracePeriodEnd: '2026-07-09T00:00:00Z',
   },
   home: { hiddenSections: ['derivas', 'theme-somos-raices'] },
+  contribution: {
+    enabled: true,
+    alias: 'sonora.derivapoetica',
+    amount: 150000,
+    showAmount: { track: true, trip: false },
+    currency: 'ARS',
+  },
   social: {
     instagramHandle: 'sonora.derivapoetica',
   },
@@ -216,6 +223,7 @@ describe('RemoteConfigPayloadSchema', () => {
         home: fullPayload.home,
         appVersion: { minimumVersion: '1.0.0', blockOlderVersions: true },
         social: { instagramHandle: 'sonora.derivapoetica' },
+        contribution: fullPayload.contribution,
         map: fullPayload.map,
       };
       const result = RemoteConfigPayloadSchema.safeParse(payload);
@@ -477,6 +485,74 @@ describe('RemoteConfigPayloadSchema', () => {
         cacheMaxBytes: 100_000_000,
         cellular: 'ask',
       });
+    });
+  });
+
+  describe('contribution (voluntary transfer on free experiences)', () => {
+    it('ships the configured alias, hiding the amount on a track and showing it on a deriva', () => {
+      expect(DEFAULT_REMOTE_CONFIG.contribution).toEqual({
+        enabled: true,
+        alias: 'sonoradp',
+        amount: 2200000,
+        showAmount: { track: false, trip: true },
+        currency: 'ARS',
+      });
+    });
+
+    it('keeps the compiled default when a payload predates the field', () => {
+      const { contribution: _omitted, ...legacy } = fullPayload;
+
+      expect(RemoteConfigPayloadSchema.parse(legacy).contribution).toEqual(
+        DEFAULT_REMOTE_CONFIG.contribution,
+      );
+    });
+
+    it('publishes the alias and the amount in minor units', () => {
+      const parsed = RemoteConfigPayloadSchema.parse(fullPayload);
+
+      expect(parsed.contribution).toEqual({
+        enabled: true,
+        alias: 'sonora.derivapoetica',
+        amount: 150000,
+        showAmount: { track: true, trip: false },
+        currency: 'ARS',
+      });
+    });
+
+    it('answers each format when a payload omits the flag', () => {
+      const parsed = RemoteConfigPayloadSchema.parse({
+        ...fullPayload,
+        contribution: { enabled: true, alias: 'sonoradp', amount: 2200000 },
+      });
+
+      expect(parsed.contribution).toEqual({
+        enabled: true,
+        alias: 'sonoradp',
+        amount: 2200000,
+        showAmount: { track: false, trip: true },
+        currency: 'ARS',
+      });
+    });
+
+    it('rejects an amount that is not a whole number of minor units', () => {
+      expect(
+        RemoteConfigPayloadSchema.safeParse({
+          ...fullPayload,
+          contribution: { ...fullPayload.contribution, amount: -1 },
+        }).success,
+      ).toBe(false);
+      expect(
+        RemoteConfigPayloadSchema.safeParse({
+          ...fullPayload,
+          contribution: { ...fullPayload.contribution, amount: 1500.5 },
+        }).success,
+      ).toBe(false);
+      expect(
+        RemoteConfigPayloadSchema.safeParse({
+          ...fullPayload,
+          contribution: { ...fullPayload.contribution, currency: 'USD' },
+        }).success,
+      ).toBe(false);
     });
   });
 
