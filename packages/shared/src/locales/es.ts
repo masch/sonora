@@ -127,6 +127,13 @@ export const es = {
       text: 'Texto',
       voiceover: 'Locución',
       editing: 'Edición',
+      song: 'Canción',
+      conversation: 'Conversación',
+      guitarreada: 'Guitarreada',
+      text_and_voice: 'Texto y voz',
+      text_and_guitar: 'Texto y guitarra',
+      arrangements_and_guitar: 'Arreglos y guitarra',
+      notebook_assembly: 'Armado del cuaderno',
     },
     searchPlaceholder: {
       track: 'Buscar audios...',

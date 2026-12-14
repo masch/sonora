@@ -1,4 +1,5 @@
 import ThemeScreen from '@/app/theme/[key]';
+import { RuntimeColors } from '@/constants/theme';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 const mockThemes = [
@@ -81,15 +82,12 @@ jest.mock('@/hooks/use-translation', () => ({
   }),
 }));
 
-jest.mock('@/hooks/use-theme-colors', () => ({
-  useThemeColors: () => ({
-    text: '#2b2826',
-    textSecondary: '#76706b',
-    background: '#f4ede2',
-    homeCardText: '#18181b',
-    homeCardSubtext: '#52525b',
-  }),
-}));
+// The real palette, so a row painted with a theme colour is checked against the colour
+// the app actually ships instead of a copy that can drift.
+jest.mock('@/hooks/use-theme-colors', () => {
+  const { RuntimeColors: colors } = jest.requireActual('@/constants/theme');
+  return { useThemeColors: () => colors.light };
+});
 
 jest.mock('expo-symbols', () => ({
   SymbolView: () => null,
@@ -101,6 +99,19 @@ jest.mock('@/components/home-audio-player', () => ({
       .requireActual('react')
       .createElement('Text', { testID: 'home-audio-player' }, 'Instructions Player'),
 }));
+
+// Every jpg resolves to the same empty mock in Jest, so the theme backgrounds are
+// replaced by distinguishable sentinels and the screen is checked against them.
+jest.mock('@/constants/images', () => {
+  const actual = jest.requireActual('@/constants/images');
+  return {
+    ...actual,
+    SONORA_SOMOS_RAICES_BG: { uri: 'somos-raices-background' },
+    SONORA_TRACKS_BG: { uri: 'tracks-background' },
+    SONORA_TRIP_BG: { uri: 'trips-background' },
+    THEME_BACKGROUNDS: { 'somos-raices': { uri: 'somos-raices-background' } },
+  };
+});
 
 describe('Theme screen', () => {
   beforeEach(() => {
@@ -173,5 +184,57 @@ describe('Theme screen', () => {
 
     expect(mockReplace).toHaveBeenCalledWith('/');
     expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  it('paints the theme screen with the Somos Raíces background', async () => {
+    const { getByTestId, getByText } = await render(<ThemeScreen />);
+
+    await waitFor(() => {
+      expect(getByText('Somos raíces')).toBeTruthy();
+    });
+
+    expect(getByTestId('experiences-background').props.source).toContainEqual({
+      uri: 'somos-raices-background',
+    });
+  });
+
+  it('keeps the format background for a theme without its own image', async () => {
+    mockParams = { key: 'umepay-archivos' };
+
+    const { getByTestId, getByText } = await render(<ThemeScreen />);
+
+    await waitFor(() => {
+      expect(getByText('Archivo Umepay')).toBeTruthy();
+    });
+
+    expect(getByTestId('experiences-background').props.source).toContainEqual({
+      uri: 'tracks-background',
+    });
+  });
+
+  it('paints the rows of Somos Raíces with the theme colour', async () => {
+    const { getByTestId, getByText } = await render(<ThemeScreen />);
+
+    await waitFor(() => {
+      expect(getByText('Raíces del valle')).toBeTruthy();
+    });
+
+    expect(getByTestId('track-row-raices-del-valle')).toHaveStyle({
+      backgroundColor: RuntimeColors.light.homeSomosRaicesBg + 'CC',
+    });
+  });
+
+  it('paints the rows of Casa Tomada with its own theme colour', async () => {
+    mockParams = { key: 'umepay-archivos' };
+
+    const { getByTestId, getByText } = await render(<ThemeScreen />);
+
+    await waitFor(() => {
+      expect(getByText('Archivo Umepay')).toBeTruthy();
+    });
+
+    expect(getByTestId('track-row-archivo-umepay')).toHaveStyle({
+      backgroundColor: RuntimeColors.light.homeUmepayArchivosBg + 'CC',
+    });
   });
 });

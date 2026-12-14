@@ -9,10 +9,11 @@ import {
   DEFAULT_TRACK_IMAGE,
   SONORA_TRACKS_BG,
   SONORA_TRIP_BG,
+  THEME_BACKGROUNDS,
   TRACK_IMAGES,
 } from '@/constants/images';
 import { ROUTES } from '@/constants/routes';
-import { CARD_BG_COLOR_KEYS } from '@/constants/theme';
+import { CARD_BG_COLOR_KEYS, THEME_CARD_BG_COLOR_KEYS } from '@/constants/theme';
 import type { Experience, ExperienceFormat, Theme } from '@/data/experiences';
 import { fetchExperiences, fetchThemes, USER_EXPERIENCE_FORMATS } from '@/data/experiences';
 import { useThemeColors } from '@/hooks/use-theme-colors';
@@ -194,12 +195,22 @@ function ExperiencesContent({
 
   const isTrip = selectedFormat === 'trip';
   const isTrack = selectedFormat === 'track';
-  const backgroundImg = isTrip ? SONORA_TRIP_BG : isTrack ? SONORA_TRACKS_BG : null;
+  // A theme that brings its own background keeps it whatever format the list defaults to.
+  const themeBackground = themeKey ? THEME_BACKGROUNDS[themeKey] : undefined;
+  const backgroundImg =
+    themeBackground ?? (isTrip ? SONORA_TRIP_BG : isTrack ? SONORA_TRACKS_BG : null);
+  // Inside a theme list the rows wear the theme's colour, the same one its home card uses;
+  // a theme without an entry falls back to its format's colour.
+  const themeRowBgColorKey =
+    themeKey && themeKey in THEME_CARD_BG_COLOR_KEYS
+      ? THEME_CARD_BG_COLOR_KEYS[themeKey as keyof typeof THEME_CARD_BG_COLOR_KEYS]
+      : undefined;
 
   return (
     <ScrollScreenWrapper
       disableBottomPadding
       backgroundImage={backgroundImg || undefined}
+      backgroundImageTestID="experiences-background"
       contentContainerClassName="grow pb-8 pt-4"
     >
       <TwView className="px-1">
@@ -304,7 +315,8 @@ function ExperiencesContent({
               onPress={() => router.push(ROUTES.PATH.POETICS_DETAIL(exp.id, exp.title))}
               className="flex-row items-center gap-4 px-5 py-4 rounded-[24px] active:opacity-75"
               style={{
-                backgroundColor: colors[CARD_BG_COLOR_KEYS[exp.format]] + 'CC',
+                backgroundColor:
+                  colors[themeRowBgColorKey ?? CARD_BG_COLOR_KEYS[exp.format]] + 'CC',
               }}
               testID={`track-row-${exp.slug}`}
               accessibilityLabel={t('experiences.rowAccessibilityLabel', {
