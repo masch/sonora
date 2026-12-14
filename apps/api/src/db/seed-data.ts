@@ -239,7 +239,7 @@ const tracks: readonly NewExperience[] = [
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
     published: true,
-    credits: [{ role: 'text', names: 'Camila' }],
+    credits: [{ role: 'text_and_voice', names: 'Camila Sandivares' }],
   },
   {
     id: 'f6c3a8d4-0001-5c9a-b2e1-4a5b6c7d8e7f',
@@ -259,7 +259,7 @@ const tracks: readonly NewExperience[] = [
     radiusMeters: null,
     published: true,
     credits: [
-      { role: 'song', names: 'Nicolás cabiati - Don cisar canción' },
+      { role: 'song', names: 'Nicolás Cabiati - Don Cisar' },
       { role: 'conversation', names: 'Charli - Nachugo' },
     ],
   },
@@ -281,8 +281,11 @@ const tracks: readonly NewExperience[] = [
     radiusMeters: null,
     published: true,
     credits: [
-      { role: 'text', names: 'Talis' },
-      { role: 'guitarreada', names: 'Cisar, Nico, Nati, Celi, Fran' },
+      { role: 'text_and_voice', names: 'Talis' },
+      {
+        role: 'guitarreada',
+        names: 'Don Cisar, Nico Cabiati, Nati Tevelez, Celi Silvestre, Fran Silveyra',
+      },
     ],
   },
   {
@@ -303,7 +306,8 @@ const tracks: readonly NewExperience[] = [
     radiusMeters: null,
     published: true,
     credits: [
-      { role: 'text', names: 'Mara' },
+      { role: 'text_and_voice', names: 'Mara' },
+      { role: 'notebook_assembly', names: 'Maga' },
       { role: 'song', names: 'Vasqui' },
     ],
   },
@@ -325,8 +329,8 @@ const tracks: readonly NewExperience[] = [
     radiusMeters: null,
     published: true,
     credits: [
-      { role: 'text', names: 'Nati' },
-      { role: 'voiceover', names: 'Nico' },
+      { role: 'text_and_guitar', names: 'Nati Tevelez' },
+      { role: 'arrangements_and_guitar', names: 'Nico Cabiati' },
     ],
   },
   {

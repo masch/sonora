@@ -129,6 +129,10 @@ export const en = {
       song: 'Song',
       conversation: 'Conversation',
       guitarreada: 'Guitarreada',
+      text_and_voice: 'Text and voice',
+      text_and_guitar: 'Text and guitar',
+      arrangements_and_guitar: 'Arrangements and guitar',
+      notebook_assembly: 'Notebook assembly',
     },
     searchPlaceholder: {
       track: 'Search audios...',
