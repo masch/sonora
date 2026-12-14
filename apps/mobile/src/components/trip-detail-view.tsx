@@ -13,6 +13,7 @@ import { MapDownloadButton } from '@/components/map/map-download-button';
 import GeofenceBlockedBanner from '@/components/geofence-blocked-banner';
 import { GeofenceBlockedModal } from '@/components/geofence-blocked-modal';
 import { ExperienceCredits } from '@/components/experience-credits';
+import { ContributionSection } from '@/components/contribution-section';
 import { LeadCaptureButton } from '@/components/lead-capture-button';
 import type { TripExperience } from '@/data/experiences';
 import { useImmersionPlayer } from '@/hooks/use-immersion-player';
@@ -25,6 +26,7 @@ import { useFeedbackTrigger } from '@/hooks/use-feedback-trigger';
 import { useFeedbackSubmit } from '@/hooks/use-feedback-submit';
 import { useAudioRewind } from '@/hooks/use-audio-rewind';
 import { usePurchase } from '@/hooks/use-purchase';
+import { useContribution } from '@/hooks/use-contribution';
 import { useRefreshExperienceOnPurchase } from '@/hooks/use-refresh-experience-on-purchase';
 import { useGeofencePlaybackGuard } from '@/hooks/use-geofence-playback-guard';
 import { PaymentClient } from '@/services/payment-client';
@@ -128,6 +130,7 @@ export default function TripDetailView({
   const isBypassable = track.geofenceBypassable === true;
   const rewind = useAudioRewind();
   const [purchaseState, purchaseActions] = usePurchase(track.id, track.free, track.price);
+  const contribution = useContribution('trip');
 
   useRefreshExperienceOnPurchase(purchaseState.status, !!track.audioUrl, onPurchased);
 
@@ -304,6 +307,16 @@ export default function TripDetailView({
 
               <LeadCaptureButton source="trip_detail" experienceId={track.id} />
             </TwView>
+
+            {/* Voluntary contribution, free derivas included */}
+            {track.free && contribution.visible && (
+              <ContributionSection
+                alias={contribution.alias}
+                amount={contribution.amount}
+                showAmount={contribution.showAmount}
+                currency={contribution.currency}
+              />
+            )}
 
             {/* Credits */}
             <ExperienceCredits credits={track.credits} />

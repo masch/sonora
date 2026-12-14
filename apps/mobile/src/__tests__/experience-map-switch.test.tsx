@@ -125,10 +125,21 @@ jest.mock('@/hooks/use-theme-colors', () => ({
     text: '#000000',
   }),
 }));
-jest.mock('@/store/remote-config-store', () => ({
-  useRemoteConfigStore: (selector: (state: unknown) => unknown) =>
-    selector({ config: { geofence: { bypassGeofence: false }, map: undefined } }),
-}));
+jest.mock('@/store/remote-config-store', () => {
+  const { DEFAULT_REMOTE_CONFIG } = jest.requireActual('@sonora/shared');
+  // A faithful double: every consumer of the store sees a whole payload, so a block added
+  // to the config later reads its compiled default instead of `undefined`.
+  return {
+    useRemoteConfigStore: (selector: (state: unknown) => unknown) =>
+      selector({
+        config: {
+          ...DEFAULT_REMOTE_CONFIG,
+          geofence: { ...DEFAULT_REMOTE_CONFIG.geofence, bypassGeofence: false },
+          map: undefined,
+        },
+      }),
+  };
+});
 jest.mock('@/services/payment-client', () => ({ PaymentClient: { logAccess: jest.fn() } }));
 jest.mock('@/storage/app-storage', () => ({ getUserEmail: jest.fn().mockResolvedValue(null) }));
 jest.mock('@/components/feedback-form', () => ({ __esModule: true, default: () => null }));

@@ -111,11 +111,39 @@ jest.mock('@/hooks/use-theme-colors', () => ({
 }));
 
 let mockBypass = false;
-jest.mock('@/store/remote-config-store', () => ({
-  useRemoteConfigStore: (
-    selector: (s: { config: { geofence: { bypassGeofence: boolean } } }) => unknown,
-  ) => selector({ config: { geofence: { bypassGeofence: mockBypass } } }),
-}));
+// Controllable contribution block: off by default, so every existing test renders the
+// detail exactly as it did before the block existed.
+const mockContribution = {
+  current: {
+    enabled: false,
+    alias: '',
+    amount: 0,
+    showAmount: { track: false, trip: false },
+    currency: 'ARS',
+  } as {
+    enabled: boolean;
+    alias: string;
+    amount: number;
+    showAmount: { track: boolean; trip: boolean };
+    currency: 'ARS';
+  },
+};
+jest.mock('@/store/remote-config-store', () => {
+  const { DEFAULT_REMOTE_CONFIG } = jest.requireActual('@sonora/shared');
+  // A faithful double: every consumer of the store sees a whole payload, so the free
+  // experience path mounts the contribution block with its compiled default instead of
+  // reading `undefined`.
+  const state = () => ({
+    config: {
+      ...DEFAULT_REMOTE_CONFIG,
+      geofence: { ...DEFAULT_REMOTE_CONFIG.geofence, bypassGeofence: mockBypass },
+      contribution: mockContribution.current,
+    },
+  });
+  return {
+    useRemoteConfigStore: (selector: (s: unknown) => unknown) => selector(state()),
+  };
+});
 
 jest.mock('@/services/payment-client', () => ({
   PaymentClient: { logAccess: jest.fn() },
@@ -181,12 +209,37 @@ describe('TripDetailView geofence gate (post-purchase, too far)', () => {
   beforeEach(() => {
     geofenceCallArgs.length = 0;
     mockBypass = false;
+    mockContribution.current = {
+      enabled: false,
+      alias: '',
+      amount: 0,
+      showAmount: { track: false, trip: false },
+      currency: 'ARS',
+    };
     mockGeofenceState.isNearStart = false;
     mockDownloadState.localAudioUri = null;
     mockDownloadState.status = 'idle';
     mockPlayerState.status = 'idle';
     mockPurchaseState.status = 'purchased';
     jest.clearAllMocks();
+  });
+
+  it('shows the voluntary contribution block on a free deriva', async () => {
+    mockContribution.current = {
+      enabled: true,
+      alias: 'sonoradp',
+      amount: 2200000,
+      showAmount: { track: false, trip: false },
+      currency: 'ARS',
+    };
+
+    const { getByTestId, queryByText } = await render(
+      <TripDetailView track={{ ...tripTrack, free: true, price: null }} showGPSDetails={false} />,
+    );
+
+    expect(getByTestId('contribution-section')).toBeTruthy();
+    expect(getByTestId('contribution-alias').props.children).toBe('sonoradp');
+    expect(queryByText('experiences.contribution.amountLabel')).toBeNull();
   });
 
   it('GEOF.9: preserves the 50 m gate with the new hook override (format trip, geoMode type)', async () => {

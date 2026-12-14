@@ -13,6 +13,7 @@ export const ICON_MAP = {
   chat: { ios: 'bubble.left', android: 'forum', web: 'forum' },
   chevronRight: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
   mail: { ios: 'envelope.fill', android: 'mail', web: 'mail' },
+  copy: { ios: 'doc.on.doc', android: 'content_copy', web: 'content_copy' },
 } as const;
 
 export type GenericIconName = keyof typeof ICON_MAP;

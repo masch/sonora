@@ -119,6 +119,18 @@ describe('GET /config', () => {
     }
   });
 
+  it('serves the compiled contribution block and the whole body still parses as a client payload', async () => {
+    // The block is the only place the transfer alias reaches the app, and `/config`
+    // builds its answer by spreading the compiled default: this is the guard against a
+    // future route change dropping the key and silently turning the block off for every
+    // free experience.
+    const res = await app.request('/config', {}, BINDINGS);
+    const body = (await res.json()) as Record<string, unknown>;
+
+    expect(body.contribution).toEqual(DEFAULT_REMOTE_CONFIG.contribution);
+    expect(RemoteConfigPayloadSchema.safeParse(body).success).toBe(true);
+  });
+
   it('honors BYPASS_GEOFENCE_IOS_BROWSER env override', async () => {
     const resOff = await app.request(
       '/config',
