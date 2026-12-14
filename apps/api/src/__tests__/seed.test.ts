@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { baseExperiences } from '../db/seed-data';
-import { type GeoMode } from '@sonora/shared';
+import { type GeoMode, en, es } from '@sonora/shared';
 
 /**
  * Seed data integrity (GEOF.5).
@@ -46,5 +46,39 @@ describe('seed geo integrity (GEOF.5)', () => {
     for (const row of rows) {
       expect(row.radiusMeters, `entity radius on ${row.slug}`).toBeNull();
     }
+  });
+});
+
+/**
+ * Credit role labels.
+ *
+ * `ExperienceCredit.role` is a free-form string, so nothing stops the seed from using a
+ * role the mobile app cannot label. `credit-item.tsx` then falls back to the raw role and
+ * the UI shows the bare token (e.g. "GUITARREADA"). The seed and the locale dictionaries
+ * must agree, in every supported language.
+ */
+describe('seed credit roles are labelled in every locale', () => {
+  const usedRoles = (): string[] =>
+    [...new Set(baseExperiences.flatMap((exp) => (exp.credits ?? []).map((c) => c.role)))].sort();
+
+  it('uses at least one role, so the check below is not vacuous', () => {
+    expect(usedRoles().length).toBeGreaterThan(0);
+  });
+
+  it('labels every used role in Spanish', () => {
+    const labels: Record<string, string> = es.experiences.creditRoles;
+    expect(usedRoles().filter((role) => labels[role] === undefined)).toEqual([]);
+  });
+
+  it('labels every used role in English', () => {
+    const labels: Record<string, string> = en.experiences.creditRoles;
+    expect(usedRoles().filter((role) => labels[role] === undefined)).toEqual([]);
+  });
+
+  it('never leaves a used role with an empty label', () => {
+    const esLabels: Record<string, string> = es.experiences.creditRoles;
+    const enLabels: Record<string, string> = en.experiences.creditRoles;
+    const blank = usedRoles().filter((role) => !esLabels[role]?.trim() || !enLabels[role]?.trim());
+    expect(blank).toEqual([]);
   });
 });

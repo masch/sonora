@@ -127,6 +127,9 @@ export const es = {
       text: 'Texto',
       voiceover: 'Locución',
       editing: 'Edición',
+      song: 'Canción',
+      conversation: 'Conversación',
+      guitarreada: 'Guitarreada',
     },
     searchPlaceholder: {
       track: 'Buscar audios...',
