@@ -20,6 +20,8 @@ interface ScrollScreenWrapperProps extends ScreenWrapperProps {
   contentContainerClassName?: ScrollViewProps['contentContainerClassName'];
   disableBottomPadding?: boolean;
   backgroundImage?: ImageSourcePropType;
+  /** Test id of the background image, for screens whose background is part of their behaviour. */
+  backgroundImageTestID?: string;
   fullWidth?: boolean;
   /**
    * Whether the page itself may scroll.
@@ -91,6 +93,7 @@ export function ScrollScreenWrapper({
   withTabBar = true,
   disableBottomPadding = false,
   backgroundImage,
+  backgroundImageTestID,
   fullWidth = false,
   scrollEnabled = true,
 }: ScrollScreenWrapperProps) {
@@ -111,6 +114,7 @@ export function ScrollScreenWrapper({
           className="absolute inset-0 w-full h-full"
           contentFit="cover"
           alt=""
+          testID={backgroundImageTestID}
         />
       )}
       <SafeAreaView style={{ flex: 1 }} edges={edges}>
