@@ -155,6 +155,13 @@
       "when": 1792339543173,
       "tag": "0021_unique_rogue",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797286953922,
+      "tag": "0022_experience_order",
+      "breakpoints": true
     }
   ]
 }

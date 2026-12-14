@@ -1,4 +1,4 @@
-import { and, eq, inArray, or } from 'drizzle-orm';
+import { and, asc, eq, inArray, or } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { sign } from 'hono/jwt';
 import {
@@ -44,7 +44,11 @@ experiencesRouter.get(
   validateQuery(ExperiencesQuerySchema),
   async (c) => {
     const db = c.var.db;
-    const list = await db.select().from(experiences).where(eq(experiences.published, true));
+    const list = await db
+      .select()
+      .from(experiences)
+      .where(eq(experiences.published, true))
+      .orderBy(asc(experiences.order), asc(experiences.title));
     const result = [];
     const baseUrl = c.var.requestUrl.origin;
     const jwtSecret = c.var.jwtSecret;
