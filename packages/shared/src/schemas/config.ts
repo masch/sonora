@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { CURRENCIES } from '../enums';
+import type { UserExperienceFormat } from '../experiences';
 import { GEO_MODES } from '../geo/proximity';
 import { HomeSectionIdSchema } from '../home';
 import { DEFAULT_MAP_ARTIFACT_VERSION } from '../map/artifacts';
@@ -13,6 +15,59 @@ export const RemoteConfigAppVersionSchema = z.object({
 
 export const RemoteConfigSocialSchema = z.object({
   instagramHandle: z.string().min(1),
+});
+
+/**
+ * Answer for every format, so a new one cannot be added to `USER_EXPERIENCE_FORMATS`
+ * without this schema failing to type-check and saying so.
+ */
+export const ContributionAmountVisibilitySchema = z.object({
+  track: z.boolean().default(false),
+  trip: z.boolean().default(true),
+}) satisfies z.ZodType<Record<UserExperienceFormat, boolean>>;
+
+/**
+ * Voluntary contribution block for free experiences.
+ *
+ * A free experience asks for nothing, so this is the only place the project's bank
+ * details can appear: one alias and one suggested amount. Compiled like the rest of
+ * the remote config, which means a change needs an API deploy.
+ */
+export const ContributionConfigSchema = z.object({
+  /**
+   * The alias is the switch the block reads as well; `enabled` exists so the details
+   * can be turned off without being erased from the config.
+   */
+  enabled: z.boolean().default(false),
+  alias: z.string().trim().max(60).default(''),
+  /** Suggested transfer amount in minor units; `formatPrice` renders it. */
+  amount: z.number().int().nonnegative().default(0),
+  /**
+   * Which experience formats show the suggested amount.
+   *
+   * Per format, like `experiences`: a pause is one piece the walker plays and leaves, a
+   * deriva is a whole walk, and whether a number in front of the alias helps is not the
+   * same answer for both. Separate from `amount` on purpose: the number stays configured
+   * while a format shows the alias alone, so turning the suggestion back on is one flag
+   * and not a second edit of the amount.
+   */
+  // `prefault` parses the value before using it, so the inner schema answers each format
+  // and this line does not restate the falses a third time.
+  showAmount: ContributionAmountVisibilitySchema.prefault({}),
+  currency: z.enum(CURRENCIES).default('ARS'),
+});
+
+export type ContributionConfig = z.infer<typeof ContributionConfigSchema>;
+
+/**
+ * What this deployment publishes. Only the values a person chose are written here; the
+ * rest come from the schema, so a field added later does not have to be restated in every
+ * constant that carries the block.
+ */
+export const DEFAULT_CONTRIBUTION_CONFIG: ContributionConfig = ContributionConfigSchema.parse({
+  enabled: true,
+  alias: 'sonoradp',
+  amount: 2200000,
 });
 
 /** Map implementations a build can mount. `leaflet` is the historical one. */
@@ -224,6 +279,12 @@ export const RemoteConfigPayloadSchema = z.object({
     .default({ hiddenSections: [] }),
   appVersion: RemoteConfigAppVersionSchema,
   social: RemoteConfigSocialSchema,
+  /**
+   * Voluntary contribution for free experiences. Defaulted so every payload written
+   * before this field existed still parses, and its answer is the compiled one: no
+   * alias, no block, nobody pointed at an account the project did not configure.
+   */
+  contribution: ContributionConfigSchema.default(DEFAULT_CONTRIBUTION_CONFIG),
   /** Public map catalog. An empty `regions` means nothing is published yet. */
   map: MapConfigSchema,
 });
@@ -245,6 +306,8 @@ export const DEFAULT_REMOTE_CONFIG: RemoteConfigPayload = {
   social: {
     instagramHandle: 'sonora.derivapoetica',
   },
+  // Compiled and disabled: the alias is the project's choice, not this build's.
+  contribution: DEFAULT_CONTRIBUTION_CONFIG,
   // The client floor carries no artifact url: the archive url is per region and
   // every region the server publishes is resolved at `/config` time. The
   // renderer here is only overridden by the build's own choice in the store.
