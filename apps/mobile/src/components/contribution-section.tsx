@@ -39,20 +39,25 @@ export function ContributionSection({
   className = '',
 }: ContributionSectionProps) {
   const { t } = useAppTranslation();
-  const [copied, setCopied] = useState(false);
+  // The alias that actually reached the clipboard, not a boolean: a config refresh can
+  // hand this block a different alias, and a `true` left over from the previous one would
+  // confirm a copy that never happened for what is now on screen.
+  const [copiedAlias, setCopiedAlias] = useState<string | null>(null);
 
+  const copied = copiedAlias === alias;
   const copyLabel = copied
     ? t('experiences.contribution.copied')
     : t('experiences.contribution.copy');
 
   async function copyAlias() {
     try {
-      await Clipboard.setStringAsync(alias);
-      setCopied(true);
+      // `setStringAsync` reports success by return value and does not throw on failure.
+      const copiedNow = await Clipboard.setStringAsync(alias);
+      setCopiedAlias(copiedNow ? alias : null);
     } catch {
       // The selectable alias is the fallback: it stays on screen and copies through
       // the OS menu, so a failed clipboard call costs the confirmation, not the alias.
-      setCopied(false);
+      setCopiedAlias(null);
     }
   }
 

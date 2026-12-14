@@ -183,7 +183,7 @@ export const es = {
     },
     contribution: {
       description:
-        'Sonora es un proyecto artístico autogestivo. Tu apoyo suma para seguir creando. Si te gusto, podes hacer tu contribución al siguiente alias:',
+        'Sonora es un proyecto artístico autogestivo. Tu apoyo suma para seguir creando. Si te gustó, podés hacer tu contribución al siguiente alias:',
       amountLabel: 'Monto sugerido',
       copy: 'Copiar alias',
       copied: 'Alias copiado',

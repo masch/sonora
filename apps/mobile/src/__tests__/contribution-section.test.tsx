@@ -37,7 +37,7 @@ describe('ContributionSection', () => {
     expect(screen.getByTestId('contribution-section')).toBeTruthy();
     expect(screen.getByText('experiences.contribution.description')).toBeTruthy();
     expect(screen.getByText('sonora.derivapoetica')).toBeTruthy();
-    expect(screen.getByTestId('contribution-copy-button')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'experiences.contribution.copy' })).toBeTruthy();
   });
 
   it('shows the suggested amount when the resolved flag says so', async () => {
@@ -59,11 +59,40 @@ describe('ContributionSection', () => {
     await render(<ContributionSection {...props} />);
 
     await act(async () => {
-      fireEvent.press(screen.getByTestId('contribution-copy-button'));
+      fireEvent.press(screen.getByRole('button', { name: 'experiences.contribution.copy' }));
     });
 
     expect(Clipboard.setStringAsync).toHaveBeenCalledWith('sonora.derivapoetica');
     expect(await screen.findByText('experiences.contribution.copied')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'experiences.contribution.copied' })).toBeTruthy();
+  });
+
+  it('does not confirm a copy the clipboard reported as failed', async () => {
+    Clipboard.setStringAsync.mockResolvedValueOnce(false);
+
+    await render(<ContributionSection {...props} />);
+
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'experiences.contribution.copy' }));
+    });
+
+    expect(screen.queryByText('experiences.contribution.copied')).toBeNull();
+    expect(screen.getByRole('button', { name: 'experiences.contribution.copy' })).toBeTruthy();
+  });
+
+  it('does not keep confirming a copy for an alias that replaced the copied one', async () => {
+    const view = await render(<ContributionSection {...props} />);
+
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'experiences.contribution.copy' }));
+    });
+    expect(screen.getByText('experiences.contribution.copied')).toBeTruthy();
+
+    await view.rerender(<ContributionSection {...props} alias="otro.alias" />);
+
+    expect(screen.queryByText('experiences.contribution.copied')).toBeNull();
+    expect(screen.getByText('otro.alias')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'experiences.contribution.copy' })).toBeTruthy();
   });
 
   it('keeps the alias selectable so the OS long-press menu can copy it', async () => {
