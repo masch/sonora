@@ -74,6 +74,10 @@ export const experiences = sonoraSchema.table('experiences', {
   geoMode: experienceGeoModeEnum('geo_mode').notNull(),
   radiusMeters: integer('radius_meters'),
   published: boolean('published').notNull(),
+  // Curated display order within the catalogue. The seed writes it from the seed
+  // array position so the database, not physical row order, decides what the API
+  // returns. Themes with their own list (e.g. somos-raices) rely on this.
+  order: integer('order').default(0).notNull(),
   credits: jsonb('credits').$type<ExperienceCredit[]>(),
 });
 

@@ -46,6 +46,7 @@ const stagingTracks: readonly NewExperience[] = [
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
     published: false,
+    order: 17,
   },
   {
     id: 'd4a1e6b2-0001-5a7e-9b0c-1d2e3f4a5b6c',
@@ -64,6 +65,7 @@ const stagingTracks: readonly NewExperience[] = [
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
     published: false,
+    order: 18,
   },
   {
     id: 'd4a1e6b2-0002-5a7e-9b0c-1d2e3f4a5b6c',
@@ -82,6 +84,7 @@ const stagingTracks: readonly NewExperience[] = [
     geoMode: 'entityRadius',
     radiusMeters: 70,
     published: false,
+    order: 19,
   },
   {
     id: 'd4a1e6b2-0003-5a7e-9b0c-1d2e3f4a5b6c',
@@ -100,6 +103,7 @@ const stagingTracks: readonly NewExperience[] = [
     geoMode: 'unrestricted',
     radiusMeters: null,
     published: false,
+    order: 20,
   },
 ];
 
@@ -125,6 +129,7 @@ const stagingTrips: readonly NewExperience[] = [
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
     published: false,
+    order: 21,
   },
   {
     id: stagingTripTest2Id,
@@ -145,6 +150,7 @@ const stagingTrips: readonly NewExperience[] = [
     geoMode: 'entityRadius',
     radiusMeters: 10,
     published: false,
+    order: 22,
   },
 ];
 
@@ -250,6 +256,7 @@ export const stagingShowcaseExperiences: readonly NewExperience[] = [
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
     published: true,
+    order: 23,
   },
 ];
 

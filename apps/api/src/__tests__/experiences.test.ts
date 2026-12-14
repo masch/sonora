@@ -194,6 +194,25 @@ describe('GET /experiences', () => {
     setDbClient(null);
   });
 
+  it('orders the list by the persisted order column, breaking ties by title', async () => {
+    mockDb.then = vi.fn().mockImplementation((resolve) => Promise.resolve([]).then(resolve));
+    setDbClient(mockDb);
+
+    const res = await app.request(
+      '/experiences',
+      { headers: { 'X-Device-Id': '550e8400-e29b-4a4a-a716-446655440000' } },
+      env,
+    );
+    expect(res.status).toBe(200);
+
+    const dialect = new PgDialect();
+    const orderSql = ((mockDb.orderBy as Mock).mock.calls[0] as unknown[])
+      .map((term) => dialect.sqlToQuery(term as never).sql)
+      .join(', ');
+    expect(orderSql).toContain('"order" asc');
+    expect(orderSql).toContain('"title" asc');
+  });
+
   it('returns 400 Device ID is required when X-Device-Id header is missing', async () => {
     setDbClient(mockDb);
     const res = await app.request('/experiences', {}, env);
