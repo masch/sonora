@@ -33,4 +33,4 @@ import type { HomeSectionId } from '@sonora/shared';
  * `wrangler` files. Changing it needs an API deploy, like every other compiled
  * configuration in `DEFAULT_REMOTE_CONFIG`.
  */
-export const HOME_HIDDEN_SECTIONS: readonly HomeSectionId[] = [];
+export const HOME_HIDDEN_SECTIONS: readonly HomeSectionId[] = ['theme-umepay-archivos'];
