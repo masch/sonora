@@ -9,6 +9,8 @@ const mockThemes = [
   { key: 'poems', labelKey: 'experiences.categories.poems', order: 4 },
   { key: 'community', labelKey: 'experiences.categories.community', order: 5 },
   { key: 'children', labelKey: 'experiences.categories.children', order: 6 },
+  { key: 'somos-raices', labelKey: 'experiences.categories.somos-raices', order: 7 },
+  { key: 'umepay-archivos', labelKey: 'experiences.categories.umepay-archivos', order: 8 },
 ];
 
 const mockExperiences = [
@@ -37,6 +39,32 @@ const mockExperiences = [
     latitude: -32.212,
     longitude: -64.739,
     imageKey: 'el-arroyo',
+  },
+  {
+    id: '3a4b5c6d-7e8f-9a0b-1c2d-3e4f5a6b7c8d',
+    slug: 'tracks-sr-copla-raiz',
+    title: 'Copla Raíz',
+    description: '',
+    format: 'track',
+    themeKey: 'somos-raices',
+    audioUrl: 'https://example.com/audio5.mp3',
+    durationSeconds: 203,
+    latitude: -32.184417,
+    longitude: -64.753306,
+    imageKey: 'tracks-sr-copla-raiz-cover',
+  },
+  {
+    id: '4a5b6c7d-8e9f-0a1b-2c3d-4e5f6a7b8c9d',
+    slug: 'tracks-umepay-archivos-salon',
+    title: 'Salón',
+    description: 'Salón',
+    format: 'track',
+    themeKey: 'umepay-archivos',
+    audioUrl: 'https://example.com/audio6.mp3',
+    durationSeconds: 303,
+    latitude: -32.212187,
+    longitude: -64.73614,
+    imageKey: 'tracks-pajaros-chiricotes-cover',
   },
 ];
 
@@ -69,6 +97,8 @@ jest.mock('@/hooks/use-translation', () => ({
         'experiences.categories.poems': 'Poems',
         'experiences.categories.community': 'Community',
         'experiences.categories.children': 'Children',
+        'experiences.categories.somos-raices': 'Somos raíces',
+        'experiences.categories.umepay-archivos': 'Umepay archivos',
         'experiences.types.track': 'Tracks',
         'experiences.types.trip': 'Trips',
       };
@@ -115,6 +145,20 @@ describe('ExperiencesScreen', () => {
 
     expect(getByText('Tacuarita Azul')).toBeTruthy();
     expect(getByText('El arroyo')).toBeTruthy();
+  });
+
+  it('excludes themed tracks that own a screen from the general track list', async () => {
+    const { getByText, queryByText, queryByTestId } = await render(<ExperiencesScreen showChips />);
+
+    await waitFor(() => {
+      expect(getByText('Tacuarita Azul')).toBeTruthy();
+    });
+
+    expect(getByText('El arroyo')).toBeTruthy();
+    expect(queryByText('Copla Raíz')).toBeNull();
+    expect(queryByText('Salón')).toBeNull();
+    expect(queryByTestId('category-chip-somos-raices')).toBeNull();
+    expect(queryByTestId('category-chip-umepay-archivos')).toBeNull();
   });
 
   it('filters tracks by search query', async () => {

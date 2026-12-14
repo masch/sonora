@@ -12,6 +12,7 @@ import {
   THEME_BACKGROUNDS,
   TRACK_IMAGES,
 } from '@/constants/images';
+import { HOME_THEME_KEYS } from '@/constants/home-sections';
 import { ROUTES } from '@/constants/routes';
 import { CARD_BG_COLOR_KEYS, THEME_CARD_BG_COLOR_KEYS } from '@/constants/theme';
 import type { Experience, ExperienceFormat, Theme } from '@/data/experiences';
@@ -158,6 +159,11 @@ function ExperiencesContent({
   const [selectedTheme, setSelectedTheme] = useState<string>(themeKey ?? 'all');
   const [searchQuery, setSearchQuery] = useState('');
 
+  // Themes with their own list screen are kept out of the general track list and its
+  // theme chips; inside a locked theme screen they stay visible.
+  const hidesOwnedTheme = (key: string) =>
+    !themeKey && selectedFormat === 'track' && (HOME_THEME_KEYS as readonly string[]).includes(key);
+
   const themeOptions = [
     {
       key: 'all',
@@ -168,6 +174,7 @@ function ExperiencesContent({
     ...themesList.reduce<
       { key: string; labelKey: TranslationKeys; order: number; applicableFormat: string | null }[]
     >((acc, theme) => {
+      if (hidesOwnedTheme(theme.key)) return acc;
       if (
         theme.applicableFormat === null ||
         theme.applicableFormat === undefined ||
@@ -187,10 +194,11 @@ function ExperiencesContent({
   const filteredExperiences = experiences.filter((exp) => {
     const matchesTheme = selectedTheme === 'all' || exp.themeKey === selectedTheme;
     const matchesFormat = exp.format === selectedFormat;
+    const matchesOwnedThemeScope = !hidesOwnedTheme(exp.themeKey);
     const matchesSearch =
       exp.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       exp.description.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesTheme && matchesFormat && matchesSearch;
+    return matchesTheme && matchesFormat && matchesOwnedThemeScope && matchesSearch;
   });
 
   const isTrip = selectedFormat === 'trip';

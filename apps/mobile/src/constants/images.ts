@@ -7,6 +7,11 @@ export const TRACK_IMAGES: Record<TrackImageKey, ImageSourcePropType> = {
   'trips-deriva-centro-cover': require('@/assets/images/sonora/trips-deriva-centro-cover.jpg'),
   'tracks-texto-maga-cover': require('@/assets/images/sonora/tracks-texto-maga-cover.jpg'),
   'tracks-pajaros-chiricotes-cover': require('@/assets/images/sonora/tracks-pajaros-chiricotes-cover.jpg'),
+  'tracks-sr-copla-raiz-cover': require('@/assets/images/sonora/tracks-sr-copla-raiz-cover.jpg'),
+  'tracks-sr-conexion-y-charla-de-living-cover': require('@/assets/images/sonora/tracks-sr-conexion-y-charla-de-living-cover.jpg'),
+  'tracks-sr-deja-que-tu-cuerpo-cover': require('@/assets/images/sonora/tracks-sr-deja-que-tu-cuerpo-cover.jpg'),
+  'tracks-sr-recuerdos-de-lavanda-y-samba-para-la-sanacion-cover': require('@/assets/images/sonora/tracks-sr-recuerdos-de-lavanda-y-samba-para-la-sanacion-cover.jpg'),
+  'tracks-sr-ser-un-jardin-y-guitarreada-cover': require('@/assets/images/sonora/tracks-sr-ser-un-jardin-y-guitarreada-cover.jpg'),
 };
 
 export const DEFAULT_TRACK_IMAGE: ImageSourcePropType = TRACK_IMAGES['trips-deriva-centro-cover'];
