@@ -18,9 +18,11 @@ import type { HomeSectionId } from '@sonora/shared';
  *
  * and then deploy the API. No app release is needed, and nothing else changes: the
  * `/theme/somos-raices` and `/theme/umepay-archivos` screens keep working for anyone
- * who reaches them by link, and the lists still show every experience they show today.
+ * who reaches them by link, and the lists still show every published experience.
  * Only the two home cards disappear, and `home.hiddenSections` in `/config` is where
- * the app reads that.
+ * the app reads that. To hide the experiences themselves as well, unpublish them in
+ * the seed (as the Umepay Archivos tracks are): every list, map, detail and audio
+ * route filters on `published`.
  *
  * The ids are the ones in `HOME_SECTION_IDS` (`packages/shared/src/home.ts`), which is
  * also what the app names its cards with, so a typo fails the build instead of hiding

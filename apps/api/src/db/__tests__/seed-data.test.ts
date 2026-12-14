@@ -210,6 +210,16 @@ describe('baseExperiences — Somos Raíces order', () => {
   });
 });
 
+describe('baseExperiences — Umepay Archivos hidden from the app', () => {
+  it('seeds all seven Umepay Archivos tracks unpublished', () => {
+    const umepay = baseExperiences.filter((e) => e.themeKey === 'umepay-archivos');
+    expect(umepay).toHaveLength(7);
+    for (const e of umepay) {
+      expect(e.published).toBe(false);
+    }
+  });
+});
+
 describe('waypoints — every seeded trip can be walked', () => {
   it('gives every trip in the seed at least one stop', () => {
     // The gap this closes: a trip was added with no stops and the older check only looked at the
