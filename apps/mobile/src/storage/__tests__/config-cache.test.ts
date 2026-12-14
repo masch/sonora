@@ -28,6 +28,7 @@ const CONFIG_FIXTURE = {
   feedback: { syncIntervalSec: 60 },
   appVersion: { minimumVersion: '0.0.0', blockOlderVersions: false },
   social: { instagramHandle: 'sonora.derivapoetica' },
+  contribution: DEFAULT_REMOTE_CONFIG.contribution,
   map: DEFAULT_REMOTE_CONFIG.map,
 };
 

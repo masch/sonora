@@ -77,18 +77,20 @@ jest.mock('@/utils/social', () => ({
 
 let mockHiddenSections: string[] = [];
 
-jest.mock('@/store/remote-config-store', () => ({
-  useRemoteConfigStore: jest.fn((selector?: (s: unknown) => unknown) => {
-    const state = {
-      config: {
-        audio: { rewindOffsetMs: 10000 },
-        social: { instagramHandle: 'sonora.derivapoetica' },
-        home: { hiddenSections: mockHiddenSections },
-      },
-    };
-    return selector ? selector(state) : state;
-  }),
-}));
+jest.mock('@/store/remote-config-store', () => {
+  const { DEFAULT_REMOTE_CONFIG } = jest.requireActual('@sonora/shared');
+  return {
+    useRemoteConfigStore: jest.fn((selector?: (s: unknown) => unknown) => {
+      const state = {
+        config: {
+          ...DEFAULT_REMOTE_CONFIG,
+          home: { hiddenSections: mockHiddenSections },
+        },
+      };
+      return selector ? selector(state) : state;
+    }),
+  };
+});
 
 jest.mock('expo-symbols', () => ({
   SymbolView: 'SymbolView',

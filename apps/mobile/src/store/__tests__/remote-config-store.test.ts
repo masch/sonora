@@ -226,6 +226,13 @@ describe('RemoteConfigStore', () => {
       feedback: { syncIntervalSec: 300 },
       appVersion: { minimumVersion: '2.0.0', blockOlderVersions: true },
       social: { instagramHandle: 'sonora.derivapoetica' },
+      contribution: {
+        enabled: true,
+        alias: 'sonora.derivapoetica',
+        amount: 150000,
+        showAmount: { track: true, trip: false },
+        currency: 'ARS',
+      },
       map: {
         renderer: 'leaflet',
         styleUrl: 'https://api.example/media/public/styles/v1.json',
