@@ -54,6 +54,7 @@ export function normalizeRadius(value: string | undefined, fallback: number): nu
 export function resolveGeofenceConfig(env?: Env) {
   return {
     ...DEFAULT_REMOTE_CONFIG.geofence,
+    bypassGeofence: normalizeFlag(env?.BYPASS_GEOFENCE),
     track: {
       ...DEFAULT_REMOTE_CONFIG.geofence.track,
       radiusMeters: normalizeRadius(
@@ -86,6 +87,7 @@ export const configGuard = (): MiddlewareHandler<{
         c.env?.BYPASS_GEOFENCE_IOS_BROWSER !== undefined
           ? c.env.BYPASS_GEOFENCE_IOS_BROWSER === 'true'
           : DEFAULT_REMOTE_CONFIG.geofence.bypassIosBrowser,
+      bypassGeofence: geofence.bypassGeofence,
       geofenceTrackRadiusMeters: geofence.track.radiusMeters,
       geofenceTripRadiusMeters: geofence.trip.radiusMeters,
       // The artifact urls are derived from this version and the request origin,

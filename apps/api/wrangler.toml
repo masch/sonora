@@ -60,6 +60,12 @@ MAP_RENDERER_PLATFORMS = "android,ios,web"
 # version a client sends is a rejected alternative, not a deferred one: the app
 # already enforces a floor. Staging publishes it today (see `wrangler.staging.toml`).
 
+# Temporarily disables the distance geofence for every client, without an app
+# release: `/config` publishes `geofence.bypassGeofence` and `/experiences/:id/proximity`
+# allows listening from anywhere. Remove the line (or set it to "false") and redeploy
+# to restore the check.
+BYPASS_GEOFENCE = "true"
+
 MINIMUM_APP_VERSION = "1.0.157"
 BLOCK_OLDER_VERSIONS = "true"
 # ISO dates for grace period range (e.g. "2026-07-02T00:00:00Z" to "2026-07-09T00:00:00Z")

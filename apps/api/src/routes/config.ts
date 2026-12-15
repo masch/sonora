@@ -110,6 +110,7 @@ configRouter.get('/', configGuard(), async (c) => {
     gracePeriodStart,
     gracePeriodEnd,
     bypassIosBrowser,
+    bypassGeofence,
     geofenceTrackRadiusMeters,
     geofenceTripRadiusMeters,
     mapArtifactVersion,
@@ -210,6 +211,7 @@ configRouter.get('/', configGuard(), async (c) => {
         ...DEFAULT_REMOTE_CONFIG.geofence.trip,
         radiusMeters: geofenceTripRadiusMeters,
       },
+      bypassGeofence,
       bypassIosBrowser,
     },
     map: {

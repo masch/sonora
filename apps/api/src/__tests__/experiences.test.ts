@@ -99,6 +99,26 @@ describe('POST /experiences/:id/proximity', () => {
     expect(body.effectiveRadiusMeters).toBe(42);
   });
 
+  it('allows listening from anywhere when BYPASS_GEOFENCE is true', async () => {
+    setDbClient(mockDb);
+    const res = await app.request(
+      '/experiences/exp-1/proximity',
+      {
+        method: 'POST',
+        headers: DEVICE_HEADERS,
+        body: JSON.stringify({ latitude: 10, longitude: 10 }),
+      },
+      { ...env, BYPASS_GEOFENCE: 'true' },
+    );
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      canListen: true,
+      distanceMeters: null,
+      effectiveRadiusMeters: null,
+    });
+  });
+
   it('rejects out-of-range latitude', async () => {
     setDbClient(mockDb);
     const res = await app.request(
