@@ -358,7 +358,7 @@ const tracks: readonly NewExperience[] = [
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
-    published: false,
+    published: true,
     order: 10,
     credits: [
       { role: 'text', names: 'Centro' },
@@ -381,7 +381,7 @@ const tracks: readonly NewExperience[] = [
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
-    published: false,
+    published: true,
     order: 11,
     credits: [
       { role: 'text', names: 'Centro' },
@@ -404,7 +404,7 @@ const tracks: readonly NewExperience[] = [
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
-    published: false,
+    published: true,
     order: 12,
     credits: [
       { role: 'text', names: 'Centro' },
@@ -427,7 +427,7 @@ const tracks: readonly NewExperience[] = [
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
-    published: false,
+    published: true,
     order: 13,
     credits: [
       { role: 'text', names: 'Centro' },
@@ -450,7 +450,7 @@ const tracks: readonly NewExperience[] = [
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
-    published: false,
+    published: true,
     order: 14,
     credits: [
       { role: 'text', names: 'Centro' },
@@ -473,7 +473,7 @@ const tracks: readonly NewExperience[] = [
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
-    published: false,
+    published: true,
     order: 15,
     credits: [
       { role: 'text', names: 'Centro' },
@@ -496,7 +496,7 @@ const tracks: readonly NewExperience[] = [
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
-    published: false,
+    published: true,
     order: 16,
     credits: [
       { role: 'text', names: 'Centro' },
