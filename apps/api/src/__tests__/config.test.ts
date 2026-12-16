@@ -149,6 +149,20 @@ describe('GET /config', () => {
     expect(bodyOn.geofence.bypassIosBrowser).toBe(true);
   });
 
+  it('honors BYPASS_GEOFENCE env override and defaults it to false when unset', async () => {
+    const resDefault = await app.request('/config', {}, BINDINGS);
+    const bodyDefault = (await resDefault.json()) as { geofence: { bypassGeofence: boolean } };
+    expect(bodyDefault.geofence.bypassGeofence).toBe(false);
+
+    const resOff = await app.request('/config', {}, { ...BINDINGS, BYPASS_GEOFENCE: 'false' });
+    const bodyOff = (await resOff.json()) as { geofence: { bypassGeofence: boolean } };
+    expect(bodyOff.geofence.bypassGeofence).toBe(false);
+
+    const resOn = await app.request('/config', {}, { ...BINDINGS, BYPASS_GEOFENCE: 'true' });
+    const bodyOn = (await resOn.json()) as { geofence: { bypassGeofence: boolean } };
+    expect(bodyOn.geofence.bypassGeofence).toBe(true);
+  });
+
   it('honors GEOFENCE_TRACK_RADIUS_METERS and GEOFENCE_TRIP_RADIUS_METERS env overrides', async () => {
     const res = await app.request(
       '/config',

@@ -2,7 +2,6 @@ import { and, asc, eq, inArray, or } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { sign } from 'hono/jwt';
 import {
-  DEFAULT_REMOTE_CONFIG,
   ExperiencesQuerySchema,
   ProximityBodySchema,
   resolveProximity,
@@ -211,7 +210,7 @@ experiencesRouter.post(
       format: exp.format as UserExperienceFormat,
       geoMode: exp.geoMode,
       radiusMeters: exp.radiusMeters,
-      bypassGeofence: DEFAULT_REMOTE_CONFIG.geofence.bypassGeofence,
+      bypassGeofence: geofence.bypassGeofence,
       geofence,
     });
 

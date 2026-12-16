@@ -91,6 +91,12 @@ export interface Env {
   GRACE_PERIOD_START?: string;
   GRACE_PERIOD_END?: string;
   BYPASS_GEOFENCE_IOS_BROWSER?: string;
+  /**
+   * `true` publishes `geofence.bypassGeofence` in `/config` and makes
+   * `/experiences/:id/proximity` allow listening from anywhere. Unset, blank or
+   * any other value keeps the geofence check on, which is the compiled default.
+   */
+  BYPASS_GEOFENCE?: string;
   GEOFENCE_TRACK_RADIUS_METERS?: string;
   GEOFENCE_TRIP_RADIUS_METERS?: string;
   MP_ACCESS_TOKEN?: string;
@@ -119,6 +125,8 @@ export interface Variables {
     gracePeriodStart?: string;
     gracePeriodEnd?: string;
     bypassIosBrowser: boolean;
+    /** Master geofence switch: when true, distance gating is skipped everywhere. */
+    bypassGeofence: boolean;
     geofenceTrackRadiusMeters: number;
     geofenceTripRadiusMeters: number;
     /** Version the archive and style urls are derived from. */
