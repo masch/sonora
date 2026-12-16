@@ -21,8 +21,7 @@ import type { HomeSectionId } from '@sonora/shared';
  * who reaches them by link, and the lists still show every published experience.
  * Only the two home cards disappear, and `home.hiddenSections` in `/config` is where
  * the app reads that. To hide the experiences themselves as well, unpublish them in
- * the seed (as the Umepay Archivos tracks are): every list, map, detail and audio
- * route filters on `published`.
+ * the seed: every list, map, detail and audio route filters on `published`.
  *
  * The ids are the ones in `HOME_SECTION_IDS` (`packages/shared/src/home.ts`), which is
  * also what the app names its cards with, so a typo fails the build instead of hiding
@@ -35,4 +34,4 @@ import type { HomeSectionId } from '@sonora/shared';
  * `wrangler` files. Changing it needs an API deploy, like every other compiled
  * configuration in `DEFAULT_REMOTE_CONFIG`.
  */
-export const HOME_HIDDEN_SECTIONS: readonly HomeSectionId[] = ['theme-umepay-archivos'];
+export const HOME_HIDDEN_SECTIONS: readonly HomeSectionId[] = [];
