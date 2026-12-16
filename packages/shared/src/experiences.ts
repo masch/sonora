@@ -25,6 +25,15 @@ export const TRACK_IMAGE_KEYS = [
   'tracks-sr-deja-que-tu-cuerpo-cover',
   'tracks-sr-recuerdos-de-lavanda-y-samba-para-la-sanacion-cover',
   'tracks-sr-ser-un-jardin-y-guitarreada-cover',
+  'tracks-umepay-archivos-enraizar-cover',
+  'tracks-umepay-archivos-columna-invisible-cover',
+  'tracks-umepay-archivos-cuerpo-carpa-si-cover',
+  'tracks-umepay-archivos-escuelita-cover',
+  'tracks-umepay-archivos-tierra-disponible-cover',
+  'tracks-umepay-archivos-futbol-y-negocios-en-el-mundo-espiritual-cover',
+  'tracks-umepay-archivos-encuentro-con-el-chaman-cover',
+  'tracks-umepay-archivos-el-principio-cover',
+  'tracks-umepay-archivos-rio-comedor-cover',
 ] as const;
 export type TrackImageKey = (typeof TRACK_IMAGE_KEYS)[number];
 

@@ -12,6 +12,15 @@ export const TRACK_IMAGES: Record<TrackImageKey, ImageSourcePropType> = {
   'tracks-sr-deja-que-tu-cuerpo-cover': require('@/assets/images/sonora/tracks-sr-deja-que-tu-cuerpo-cover.jpg'),
   'tracks-sr-recuerdos-de-lavanda-y-samba-para-la-sanacion-cover': require('@/assets/images/sonora/tracks-sr-recuerdos-de-lavanda-y-samba-para-la-sanacion-cover.jpg'),
   'tracks-sr-ser-un-jardin-y-guitarreada-cover': require('@/assets/images/sonora/tracks-sr-ser-un-jardin-y-guitarreada-cover.jpg'),
+  'tracks-umepay-archivos-enraizar-cover': require('@/assets/images/sonora/tracks-umepay-archivos-enraizar-cover.jpg'),
+  'tracks-umepay-archivos-columna-invisible-cover': require('@/assets/images/sonora/tracks-umepay-archivos-columna-invisible-cover.jpg'),
+  'tracks-umepay-archivos-cuerpo-carpa-si-cover': require('@/assets/images/sonora/tracks-umepay-archivos-cuerpo-carpa-si-cover.jpg'),
+  'tracks-umepay-archivos-escuelita-cover': require('@/assets/images/sonora/tracks-umepay-archivos-escuelita-cover.jpg'),
+  'tracks-umepay-archivos-tierra-disponible-cover': require('@/assets/images/sonora/tracks-umepay-archivos-tierra-disponible-cover.jpg'),
+  'tracks-umepay-archivos-futbol-y-negocios-en-el-mundo-espiritual-cover': require('@/assets/images/sonora/tracks-umepay-archivos-futbol-y-negocios-en-el-mundo-espiritual-cover.jpg'),
+  'tracks-umepay-archivos-encuentro-con-el-chaman-cover': require('@/assets/images/sonora/tracks-umepay-archivos-encuentro-con-el-chaman-cover.jpg'),
+  'tracks-umepay-archivos-el-principio-cover': require('@/assets/images/sonora/tracks-umepay-archivos-el-principio-cover.jpg'),
+  'tracks-umepay-archivos-rio-comedor-cover': require('@/assets/images/sonora/tracks-umepay-archivos-rio-comedor-cover.jpg'),
 };
 
 export const DEFAULT_TRACK_IMAGE: ImageSourcePropType = TRACK_IMAGES['trips-deriva-centro-cover'];

@@ -125,6 +125,8 @@ export const en = {
       forestObjects: 'Forest objects',
       text: 'Text',
       voiceover: 'Voiceover',
+      voice: 'Voice',
+      interview: 'Interview',
       editing: 'Editing',
       song: 'Song',
       conversation: 'Conversation',
