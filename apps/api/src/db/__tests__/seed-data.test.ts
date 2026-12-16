@@ -211,9 +211,9 @@ describe('baseExperiences — Somos Raíces order', () => {
 });
 
 describe('baseExperiences — Umepay Archivos published in the app', () => {
-  it('seeds all seven Umepay Archivos tracks published', () => {
+  it('seeds all nine Umepay Archivos tracks published', () => {
     const umepay = baseExperiences.filter((e) => e.themeKey === 'umepay-archivos');
-    expect(umepay).toHaveLength(7);
+    expect(umepay).toHaveLength(9);
     for (const e of umepay) {
       expect(e.published).toBe(true);
     }
