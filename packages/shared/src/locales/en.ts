@@ -196,6 +196,21 @@ export const en = {
       copy: 'Copy alias',
       copied: 'Alias copied',
     },
+    themeDownload: {
+      title: 'Listen offline',
+      bodyMany:
+        'There are {{count}} experiences, {{size}} in total. Download them to listen offline?',
+      bodyOne: 'That is 1 experience, {{size}} in total. Download it to listen offline?',
+      bodyManyNoSize: 'There are {{count}} experiences. Download them to listen offline?',
+      bodyOneNoSize: 'That is 1 experience. Download it to listen offline?',
+      accept: 'Download all',
+      dismiss: 'Not now',
+      progress: 'Downloading {{done}} of {{total}}',
+      cancel: 'Cancel downloads',
+      retry: 'Retry downloads',
+      failed: '{{count}} downloads failed',
+      redownload: 'Download again',
+    },
   },
   home: {
     title: 'SONORA',

@@ -100,6 +100,10 @@ jest.mock('@/components/home-audio-player', () => ({
       .createElement('Text', { testID: 'home-audio-player' }, 'Instructions Player'),
 }));
 
+jest.mock('@/components/theme-bulk-download', () => ({
+  ThemeBulkDownload: () => null,
+}));
+
 // Every jpg resolves to the same empty mock in Jest, so the theme backgrounds are
 // replaced by distinguishable sentinels and the screen is checked against them.
 jest.mock('@/constants/images', () => {
