@@ -197,6 +197,21 @@ export const es = {
       copy: 'Copiar alias',
       copied: 'Alias copiado',
     },
+    themeDownload: {
+      title: 'Escuchar sin conexión',
+      bodyMany:
+        'Son {{count}} experiencias, {{size}} en total. ¿Las descargamos para escucharlas sin conexión?',
+      bodyOne: 'Es 1 experiencia, {{size}} en total. ¿La descargamos para escucharla sin conexión?',
+      bodyManyNoSize: 'Son {{count}} experiencias. ¿Las descargamos para escucharlas sin conexión?',
+      bodyOneNoSize: 'Es 1 experiencia. ¿La descargamos para escucharla sin conexión?',
+      accept: 'Descargar todas',
+      dismiss: 'Ahora no',
+      progress: 'Descargando {{done}} de {{total}}',
+      cancel: 'Cancelar descargas',
+      retry: 'Reintentar descargas',
+      failed: 'Fallaron {{count}} descargas',
+      redownload: 'Volver a descargar',
+    },
   },
   home: {
     title: 'SONORA',

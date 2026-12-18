@@ -1,4 +1,5 @@
 import { HomeAudioPlayer } from '@/components/home-audio-player';
+import { ThemeBulkDownload } from '@/components/theme-bulk-download';
 import { Icon } from '@/components/icon';
 import LoadingView from '@/components/loading-view';
 import { ScrollScreenWrapper } from '@/components/screen-wrapper';
@@ -24,7 +25,7 @@ import { TwPressable, TwScrollView, TwTextInput, TwView } from '@/tw';
 import { TwImage } from '@/tw/image';
 import { logger } from '@/utils/logger';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 async function fetchDynamicData() {
   const [fetchedThemes, fetchedExps] = await Promise.all([fetchThemes(), fetchExperiences()]);
@@ -159,6 +160,26 @@ function ExperiencesContent({
   const [selectedTheme, setSelectedTheme] = useState<string>(themeKey ?? 'all');
   const [searchQuery, setSearchQuery] = useState('');
 
+  const themeDownloadTracks = useMemo(
+    () =>
+      themeKey
+        ? experiences
+            .filter(
+              (exp) =>
+                exp.themeKey === themeKey &&
+                exp.format === 'track' &&
+                'audioUrl' in exp &&
+                Boolean(exp.audioUrl),
+            )
+            .map((exp) => ({
+              id: exp.id,
+              title: exp.title,
+              audioUrl: 'audioUrl' in exp ? exp.audioUrl : null,
+            }))
+        : [],
+    [experiences, themeKey],
+  );
+
   // Themes with their own list screen are kept out of the general track list and its
   // theme chips; inside a locked theme screen they stay visible.
   const hidesOwnedTheme = (key: string) =>
@@ -221,6 +242,8 @@ function ExperiencesContent({
       backgroundImageTestID="experiences-background"
       contentContainerClassName="grow pb-8 pt-4"
     >
+      <ThemeBulkDownload themeKey={themeKey} tracks={themeDownloadTracks} />
+
       <TwView className="px-1">
         <TwView className="items-center py-4">
           <ThemedText className="text-xl font-bold tracking-widest text-text uppercase">
