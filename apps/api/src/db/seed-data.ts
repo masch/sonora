@@ -557,7 +557,7 @@ const tracks: readonly NewExperience[] = [
     format: 'track',
     themeKey: 'umepay-archivos',
     audioUrl: 'experiences/tracks-umepay-archivos-hacer-algo-de-verdad.mp3',
-    durationSeconds: 687,
+    durationSeconds: 588,
     latitude: -32.21277988543761,
     longitude: -64.73632568216605,
     free: true,
