@@ -21,6 +21,7 @@ export const TRACK_IMAGES: Record<TrackImageKey, ImageSourcePropType> = {
   'tracks-umepay-archivos-encuentro-con-el-chaman-cover': require('@/assets/images/sonora/tracks-umepay-archivos-encuentro-con-el-chaman-cover.jpg'),
   'tracks-umepay-archivos-el-principio-cover': require('@/assets/images/sonora/tracks-umepay-archivos-el-principio-cover.jpg'),
   'tracks-umepay-archivos-rio-comedor-cover': require('@/assets/images/sonora/tracks-umepay-archivos-rio-comedor-cover.jpg'),
+  'tracks-umepay-archivos-hacer-algo-de-verdad-cover': require('@/assets/images/sonora/tracks-umepay-archivos-hacer-algo-de-verdad-cover.jpg'),
 };
 
 export const DEFAULT_TRACK_IMAGE: ImageSourcePropType = TRACK_IMAGES['trips-deriva-centro-cover'];

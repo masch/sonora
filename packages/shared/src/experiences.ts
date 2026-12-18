@@ -34,6 +34,7 @@ export const TRACK_IMAGE_KEYS = [
   'tracks-umepay-archivos-encuentro-con-el-chaman-cover',
   'tracks-umepay-archivos-el-principio-cover',
   'tracks-umepay-archivos-rio-comedor-cover',
+  'tracks-umepay-archivos-hacer-algo-de-verdad-cover',
 ] as const;
 export type TrackImageKey = (typeof TRACK_IMAGE_KEYS)[number];
 
