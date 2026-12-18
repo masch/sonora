@@ -83,9 +83,15 @@ export function ContributionSection({
         </TwView>
       )}
 
-      <TwView className="flex-row items-center gap-2">
-        <TwView className="flex-1">
-          <ThemedText type="code" selectable testID="contribution-alias" className="text-base">
+      <TwView className="flex-row flex-wrap items-center justify-between gap-2">
+        <TwView className="shrink-0 max-w-full">
+          <ThemedText
+            type="code"
+            selectable
+            numberOfLines={1}
+            testID="contribution-alias"
+            className="text-base"
+          >
             {alias}
           </ThemedText>
         </TwView>
@@ -95,6 +101,7 @@ export function ContributionSection({
           variant="secondary"
           size="sm"
           iconName="copy"
+          className="shrink-0"
           testID="contribution-copy-button"
           accessibilityLabel={copyLabel}
           onPress={() => {
