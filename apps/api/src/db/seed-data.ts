@@ -133,7 +133,7 @@ const trips: readonly NewExperience[] = [
     durationSeconds: 2539,
     latitude: -32.211913,
     longitude: -64.73809012343702,
-    free: true,
+    free: false,
     price: 2200000,
     currency: 'ARS',
     imageKey: 'trips-deriva-centro-cover',
