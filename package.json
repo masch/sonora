@@ -7,7 +7,7 @@
     "packages/*"
   ],
   "catalog": {
-    "@babel/runtime": "7.29.10",
+    "@babel/runtime": "7.29.20",
     "@tailwindcss/postcss": "4.3.4",
     "@testing-library/react-native": "14.1.0",
     "@types/jest": "29.5.14",
