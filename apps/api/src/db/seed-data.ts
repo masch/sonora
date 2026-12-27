@@ -9,6 +9,16 @@ import {
   waypoints as waypointsTable,
 } from './schema';
 
+/** Public media path of an experience cover, from its file name without extension. */
+export function experienceCoverUrl(name: string): string {
+  return `/media/public/experiences/covers/${name}.jpg`;
+}
+
+/** Public media path of a theme background, from its file name without extension. */
+export function themeBackgroundUrl(name: string): string {
+  return `/media/public/themes/${name}.jpg`;
+}
+
 /**
  * Fail-closed SEED_ENV guard. Pure and unit-testable (no DB / no process
  * side effects beyond an intentional `process.exit` on refusal).
@@ -112,7 +122,7 @@ export const defaultThemes: readonly NewTheme[] = [
     labelKey: 'experiences.categories.somos-raices',
     order: 5,
     applicableFormat: 'track',
-    backgroundImageUrl: '/media/public/themes/somos-raices-background.jpg',
+    backgroundImageUrl: themeBackgroundUrl('somos-raices-background'),
   },
   {
     key: 'umepay-archivos',
@@ -137,7 +147,7 @@ const trips: readonly NewExperience[] = [
     free: false,
     price: 2200000,
     currency: 'ARS',
-    imageUrl: '/media/public/experiences/covers/trips-deriva-centro-cover.jpg',
+    imageUrl: experienceCoverUrl('trips-deriva-centro-cover'),
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
@@ -177,7 +187,7 @@ const tracks: readonly NewExperience[] = [
     latitude: -32.1919536637447,
     longitude: -64.75322854599476,
     free: true,
-    imageUrl: '/media/public/experiences/covers/tracks-texto-maga-cover.jpg',
+    imageUrl: experienceCoverUrl('tracks-texto-maga-cover'),
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
@@ -201,7 +211,7 @@ const tracks: readonly NewExperience[] = [
     latitude: -32.2115,
     longitude: -64.7385,
     free: true,
-    imageUrl: '/media/public/experiences/covers/tracks-pajaros-chiricotes-cover.jpg',
+    imageUrl: experienceCoverUrl('tracks-pajaros-chiricotes-cover'),
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
@@ -220,7 +230,7 @@ const tracks: readonly NewExperience[] = [
     latitude: -32.1919536637447,
     longitude: -64.75322854599476,
     free: true,
-    imageUrl: '/media/public/experiences/covers/tracks-pajaros-chiricotes-cover.jpg',
+    imageUrl: experienceCoverUrl('tracks-pajaros-chiricotes-cover'),
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
@@ -239,7 +249,7 @@ const tracks: readonly NewExperience[] = [
     latitude: -32.184417,
     longitude: -64.753306,
     free: true,
-    imageUrl: '/media/public/experiences/covers/tracks-sr-deja-que-tu-cuerpo-cover.jpg',
+    imageUrl: experienceCoverUrl('tracks-sr-deja-que-tu-cuerpo-cover'),
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
@@ -259,7 +269,7 @@ const tracks: readonly NewExperience[] = [
     latitude: -32.184417,
     longitude: -64.753306,
     free: true,
-    imageUrl: '/media/public/experiences/covers/tracks-sr-conexion-y-charla-de-living-cover.jpg',
+    imageUrl: experienceCoverUrl('tracks-sr-conexion-y-charla-de-living-cover'),
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
@@ -282,7 +292,7 @@ const tracks: readonly NewExperience[] = [
     latitude: -32.184417,
     longitude: -64.753306,
     free: true,
-    imageUrl: '/media/public/experiences/covers/tracks-sr-ser-un-jardin-y-guitarreada-cover.jpg',
+    imageUrl: experienceCoverUrl('tracks-sr-ser-un-jardin-y-guitarreada-cover'),
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
@@ -308,8 +318,7 @@ const tracks: readonly NewExperience[] = [
     latitude: -32.184417,
     longitude: -64.753306,
     free: true,
-    imageUrl:
-      '/media/public/experiences/covers/tracks-sr-recuerdos-de-lavanda-y-samba-para-la-sanacion-cover.jpg',
+    imageUrl: experienceCoverUrl('tracks-sr-recuerdos-de-lavanda-y-samba-para-la-sanacion-cover'),
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
@@ -333,7 +342,7 @@ const tracks: readonly NewExperience[] = [
     latitude: -32.184417,
     longitude: -64.753306,
     free: true,
-    imageUrl: '/media/public/experiences/covers/tracks-sr-copla-raiz-cover.jpg',
+    imageUrl: experienceCoverUrl('tracks-sr-copla-raiz-cover'),
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
@@ -356,7 +365,7 @@ const tracks: readonly NewExperience[] = [
     latitude: -32.21216035129374,
     longitude: -64.73923587902345,
     free: true,
-    imageUrl: '/media/public/experiences/covers/tracks-umepay-archivos-enraizar-cover.jpg',
+    imageUrl: experienceCoverUrl('tracks-umepay-archivos-enraizar-cover'),
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
@@ -379,7 +388,7 @@ const tracks: readonly NewExperience[] = [
     latitude: -32.2121875836516,
     longitude: -64.73614060970829,
     free: true,
-    imageUrl: '/media/public/experiences/covers/tracks-umepay-archivos-columna-invisible-cover.jpg',
+    imageUrl: experienceCoverUrl('tracks-umepay-archivos-columna-invisible-cover'),
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
@@ -402,7 +411,7 @@ const tracks: readonly NewExperience[] = [
     latitude: -32.21179498303719,
     longitude: -64.73794573644061,
     free: true,
-    imageUrl: '/media/public/experiences/covers/tracks-umepay-archivos-cuerpo-carpa-si-cover.jpg',
+    imageUrl: experienceCoverUrl('tracks-umepay-archivos-cuerpo-carpa-si-cover'),
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
@@ -425,7 +434,7 @@ const tracks: readonly NewExperience[] = [
     latitude: -32.21136833998543,
     longitude: -64.73881745440198,
     free: true,
-    imageUrl: '/media/public/experiences/covers/tracks-umepay-archivos-escuelita-cover.jpg',
+    imageUrl: experienceCoverUrl('tracks-umepay-archivos-escuelita-cover'),
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
@@ -448,7 +457,7 @@ const tracks: readonly NewExperience[] = [
     latitude: -32.211561237378014,
     longitude: -64.73702305653516,
     free: true,
-    imageUrl: '/media/public/experiences/covers/tracks-umepay-archivos-tierra-disponible-cover.jpg',
+    imageUrl: experienceCoverUrl('tracks-umepay-archivos-tierra-disponible-cover'),
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
@@ -471,8 +480,9 @@ const tracks: readonly NewExperience[] = [
     latitude: -32.21277988543761,
     longitude: -64.73632568216605,
     free: true,
-    imageUrl:
-      '/media/public/experiences/covers/tracks-umepay-archivos-futbol-y-negocios-en-el-mundo-espiritual-cover.jpg',
+    imageUrl: experienceCoverUrl(
+      'tracks-umepay-archivos-futbol-y-negocios-en-el-mundo-espiritual-cover',
+    ),
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
@@ -495,8 +505,7 @@ const tracks: readonly NewExperience[] = [
     latitude: -32.21238274866447,
     longitude: -64.73792159658767,
     free: true,
-    imageUrl:
-      '/media/public/experiences/covers/tracks-umepay-archivos-encuentro-con-el-chaman-cover.jpg',
+    imageUrl: experienceCoverUrl('tracks-umepay-archivos-encuentro-con-el-chaman-cover'),
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
@@ -519,7 +528,7 @@ const tracks: readonly NewExperience[] = [
     latitude: -32.21277988543761,
     longitude: -64.73632568216605,
     free: true,
-    imageUrl: '/media/public/experiences/covers/tracks-umepay-archivos-el-principio-cover.jpg',
+    imageUrl: experienceCoverUrl('tracks-umepay-archivos-el-principio-cover'),
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
@@ -542,7 +551,7 @@ const tracks: readonly NewExperience[] = [
     latitude: -32.21277988543761,
     longitude: -64.73632568216605,
     free: true,
-    imageUrl: '/media/public/experiences/covers/tracks-umepay-archivos-rio-comedor-cover.jpg',
+    imageUrl: experienceCoverUrl('tracks-umepay-archivos-rio-comedor-cover'),
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
@@ -565,8 +574,7 @@ const tracks: readonly NewExperience[] = [
     latitude: -32.21277988543761,
     longitude: -64.73632568216605,
     free: true,
-    imageUrl:
-      '/media/public/experiences/covers/tracks-umepay-archivos-hacer-algo-de-verdad-cover.jpg',
+    imageUrl: experienceCoverUrl('tracks-umepay-archivos-hacer-algo-de-verdad-cover'),
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,

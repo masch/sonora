@@ -1,3 +1,4 @@
+import { experienceCoverUrl } from './seed-data';
 import type { NewExperience, NewWaypoint } from './schema';
 
 /**
@@ -17,7 +18,7 @@ import type { NewExperience, NewWaypoint } from './schema';
  * (`seed-data.ts`) so production serves it too.
  *
  * Both sets: stable hardcoded UUIDs + unique slugs, `imageUrl` values under
- * `/media/public/experiences/covers/`, and audio served from R2 objects that must already exist in the staging
+ * `experienceCoverUrl`, and audio served from R2 objects that must already exist in the staging
  * bucket — this seed uploads no binary, and no test can observe a bucket, so a missing object
  * surfaces only as a 404 at playback.
  */
@@ -40,7 +41,7 @@ const stagingTracks: readonly NewExperience[] = [
     latitude: -32.21139923856439,
     longitude: -64.73921167552203,
     free: true,
-    imageUrl: '/media/public/experiences/covers/tracks-texto-maga-cover.jpg',
+    imageUrl: experienceCoverUrl('tracks-texto-maga-cover'),
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
@@ -59,7 +60,7 @@ const stagingTracks: readonly NewExperience[] = [
     latitude: -32.210959146698336,
     longitude: -64.7396157534579,
     free: true,
-    imageUrl: '/media/public/experiences/covers/tracks-texto-maga-cover.jpg',
+    imageUrl: experienceCoverUrl('tracks-texto-maga-cover'),
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
@@ -78,7 +79,7 @@ const stagingTracks: readonly NewExperience[] = [
     latitude: -32.210959146698336,
     longitude: -64.7396157534579,
     free: true,
-    imageUrl: '/media/public/experiences/covers/tracks-texto-maga-cover.jpg',
+    imageUrl: experienceCoverUrl('tracks-texto-maga-cover'),
     geofenceBypassable: false,
     geoMode: 'entityRadius',
     radiusMeters: 70,
@@ -97,7 +98,7 @@ const stagingTracks: readonly NewExperience[] = [
     latitude: -32.210959146698336,
     longitude: -64.7396157534579,
     free: true,
-    imageUrl: '/media/public/experiences/covers/tracks-texto-maga-cover.jpg',
+    imageUrl: experienceCoverUrl('tracks-texto-maga-cover'),
     geofenceBypassable: false,
     geoMode: 'unrestricted',
     radiusMeters: null,
@@ -123,7 +124,7 @@ const stagingTrips: readonly NewExperience[] = [
     free: false,
     price: 350000,
     currency: 'ARS',
-    imageUrl: '/media/public/experiences/covers/trips-deriva-centro-cover.jpg',
+    imageUrl: experienceCoverUrl('trips-deriva-centro-cover'),
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
@@ -144,7 +145,7 @@ const stagingTrips: readonly NewExperience[] = [
     free: false,
     price: 350000,
     currency: 'ARS',
-    imageUrl: '/media/public/experiences/covers/trips-deriva-centro-cover.jpg',
+    imageUrl: experienceCoverUrl('trips-deriva-centro-cover'),
     geofenceBypassable: false,
     geoMode: 'entityRadius',
     radiusMeters: 10,
@@ -218,7 +219,7 @@ const STAGING_SHOWCASE_DESCRIPTION =
  * Audio and covers
  * ----------------
  * `DERIVA PÒLEN SOMOS` reuses the shared `STAGING_AUDIO_KEY` (180 s). Its cover lives under
- * `/media/public/experiences/covers/`.
+ * `experienceCoverUrl`.
  *
  * Where the coordinates come from
  * -------------------------------
@@ -250,7 +251,7 @@ export const stagingShowcaseExperiences: readonly NewExperience[] = [
     latitude: -32.189743,
     longitude: -64.752577,
     free: true,
-    imageUrl: '/media/public/experiences/covers/tracks-texto-maga-cover.jpg',
+    imageUrl: experienceCoverUrl('tracks-texto-maga-cover'),
     geofenceBypassable: false,
     geoMode: 'formatDefaultRadius',
     radiusMeters: null,
