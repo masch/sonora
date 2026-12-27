@@ -181,6 +181,17 @@ describe('stagingShowcaseExperiences — the showcase piece', () => {
   });
 });
 
+describe('baseExperiences — Deriva del Bosque al Río is a paid trip', () => {
+  it('seeds umepay-bosque as paid with its price in minor units', () => {
+    const deriva = baseExperiences.find((e) => e.slug === 'umepay-bosque');
+    expect(deriva).toBeDefined();
+    expect(deriva!.free).toBe(false);
+    expect(deriva!.price).toBe(2200000);
+    expect(deriva!.currency).toBe('ARS');
+    expect(deriva!.published).toBe(true);
+  });
+});
+
 describe('baseExperiences — the production Fuego track', () => {
   it('carries the Fuego row the staging seed no longer holds', () => {
     const fuego = baseExperiences.find((e) => e.slug === 'fuego');
