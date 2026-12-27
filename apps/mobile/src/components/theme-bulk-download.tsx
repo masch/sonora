@@ -1,5 +1,5 @@
 import { useIsFocused } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { GeofenceBlockedModal } from '@/components/geofence-blocked-modal';
 import { ThemedText } from '@/components/themed-text';
@@ -85,6 +85,7 @@ function sumKnownSizes(missing: ThemeDownloadTrack[], sizes: Record<string, numb
 
 /** Branches that decide which download modal is on screen. */
 function deriveModalVisibility(input: {
+  isFocused: boolean;
   checked: boolean;
   sizesReady: boolean;
   dismissed: boolean;
@@ -98,6 +99,7 @@ function deriveModalVisibility(input: {
   confirmingCancel: boolean;
 }) {
   const promptVisible =
+    input.isFocused &&
     input.checked &&
     input.sizesReady &&
     !input.dismissed &&
@@ -155,11 +157,25 @@ function ThemeBulkDownloadContent({ tracks }: { tracks: ThemeDownloadTrack[] }) 
   } | null>(null);
   const [sizes, setSizes] = useState<Record<string, number | null>>({});
   const [probedIds, setProbedIds] = useState<string | null>(null);
+  const wasFocusedRef = useRef(isFocused);
 
-  // On mount, read what is already stored on the device. The manager store is
-  // ephemeral, so after a refresh the file system or Cache Storage is the only
-  // reliable answer to "do I still have this audio?".
+  // A visit's suppressions end when the walker returns to the theme, so missing
+  // tracks are offered again after a detail screen or a cancelled download.
   useEffect(() => {
+    if (isFocused && !wasFocusedRef.current) {
+      setDismissed(false);
+      setStarted(false);
+      setFailedDismissed(false);
+    }
+    wasFocusedRef.current = isFocused;
+  }, [isFocused]);
+
+  // Read what is already stored on the device whenever the theme is focused.
+  // The manager store is ephemeral, and a detail screen can delete a stale
+  // cached audio after its ETag check, so the file system or Cache Storage is
+  // the only reliable answer to "do I still have this audio?".
+  useEffect(() => {
+    if (!isFocused) return;
     let cancelled = false;
     Promise.all(
       tracks.map(async (track) => [track.id, await isTrackStoredOnDevice(track.id)] as const),
@@ -171,7 +187,7 @@ function ThemeBulkDownloadContent({ tracks }: { tracks: ThemeDownloadTrack[] }) 
     return () => {
       cancelled = true;
     };
-  }, [tracks]);
+  }, [tracks, isFocused]);
 
   const groups = classifyTracks(tracks, downloads, storedIds, checked);
   const missingIds = groups.missing.map((track) => track.id).join(',');
@@ -211,6 +227,7 @@ function ThemeBulkDownloadContent({ tracks }: { tracks: ThemeDownloadTrack[] }) 
   const geofenceVerdict = evaluateBatchGeofence(groups.missing, geofenceInput);
   const downloading = groups.inProgress.length > 0;
   const { promptVisible, showFailed, showStatus, cancelConfirmVisible } = deriveModalVisibility({
+    isFocused,
     checked,
     sizesReady,
     dismissed,

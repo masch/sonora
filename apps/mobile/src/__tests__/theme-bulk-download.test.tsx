@@ -559,6 +559,98 @@ describe('ThemeBulkDownload', () => {
     );
   });
 
+  it('offers the download again after returning to the theme following a dismissal', async () => {
+    const { rerender } = await render(
+      <ThemeBulkDownload themeKey="umepay-archivos" tracks={tracks} />,
+    );
+    await screen.findByTestId('theme-download-prompt');
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('theme-download-dismiss'));
+    });
+    await waitFor(() => {
+      expect(screen.queryByTestId('theme-download-prompt')).toBeNull();
+    });
+
+    mockIsFocused = false;
+    await rerender(<ThemeBulkDownload themeKey="umepay-archivos" tracks={tracks} />);
+    mockIsFocused = true;
+    await rerender(<ThemeBulkDownload themeKey="umepay-archivos" tracks={tracks} />);
+
+    expect(await screen.findByTestId('theme-download-prompt')).toBeTruthy();
+  });
+
+  it('offers the download again after accepting and returning to the theme', async () => {
+    const { rerender } = await render(
+      <ThemeBulkDownload themeKey="umepay-archivos" tracks={tracks} />,
+    );
+    await screen.findByTestId('theme-download-prompt');
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('theme-download-accept'));
+    });
+    await waitFor(() => {
+      expect(screen.queryByTestId('theme-download-prompt')).toBeNull();
+    });
+
+    mockIsFocused = false;
+    await rerender(<ThemeBulkDownload themeKey="umepay-archivos" tracks={tracks} />);
+    mockIsFocused = true;
+    await rerender(<ThemeBulkDownload themeKey="umepay-archivos" tracks={tracks} />);
+
+    expect(await screen.findByTestId('theme-download-prompt')).toBeTruthy();
+  });
+
+  it('rechecks stored audio when the theme regains focus', async () => {
+    service.isTrackStoredOnDevice.mockResolvedValue(true);
+    const { rerender } = await render(
+      <ThemeBulkDownload themeKey="umepay-archivos" tracks={tracks} />,
+    );
+    await waitFor(() => {
+      expect(service.isTrackStoredOnDevice).toHaveBeenCalledTimes(2);
+    });
+    expect(screen.queryByTestId('theme-download-prompt')).toBeNull();
+
+    service.isTrackStoredOnDevice.mockImplementation(async (id: string) => id === 'track-2');
+    mockIsFocused = false;
+    await rerender(<ThemeBulkDownload themeKey="umepay-archivos" tracks={tracks} />);
+    mockIsFocused = true;
+    await rerender(<ThemeBulkDownload themeKey="umepay-archivos" tracks={tracks} />);
+
+    expect(await screen.findByTestId('theme-download-prompt')).toBeTruthy();
+    await waitFor(() => {
+      expect(service.isTrackStoredOnDevice).toHaveBeenCalledTimes(4);
+    });
+  });
+
+  it('waits for route focus before showing a prepared prompt', async () => {
+    const resolvers: ((size: number) => void)[] = [];
+    service.fetchTrackSizeBytes.mockImplementation(
+      () =>
+        new Promise<number>((resolve) => {
+          resolvers.push(resolve);
+        }),
+    );
+
+    const { rerender } = await render(
+      <ThemeBulkDownload themeKey="umepay-archivos" tracks={tracks} />,
+    );
+    await waitFor(() => {
+      expect(service.fetchTrackSizeBytes).toHaveBeenCalledTimes(2);
+    });
+
+    mockIsFocused = false;
+    await rerender(<ThemeBulkDownload themeKey="umepay-archivos" tracks={tracks} />);
+    await act(async () => {
+      for (const resolve of resolvers) resolve(1_500_000);
+    });
+    expect(screen.queryByTestId('theme-download-prompt')).toBeNull();
+
+    mockIsFocused = true;
+    await rerender(<ThemeBulkDownload themeKey="umepay-archivos" tracks={tracks} />);
+    expect(await screen.findByTestId('theme-download-prompt')).toBeTruthy();
+  });
+
   it('hides the download status while the theme route is unfocused and shows it again on focus', async () => {
     mockIsFocused = false;
     storeModule.__downloadState.downloads = {
