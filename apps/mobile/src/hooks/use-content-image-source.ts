@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Platform, type ImageSourcePropType } from 'react-native';
+import { Platform } from 'react-native';
 
 import { useNetworkStatus } from '@/hooks/use-network-status';
 import {
@@ -33,10 +33,18 @@ async function blobToDataUrl(blob: Blob): Promise<string | null> {
  * store makes the hook re-check once a download has cached new covers, and an
  * online cached image triggers a best-effort conditional revalidation.
  */
-export function useContentImageSource(imageUrl?: string | null): ImageSourcePropType | undefined {
+export interface ContentImageSource {
+  uri: string;
+  /** Expo image cache key when the same local path was refreshed by revalidation. */
+  cacheKey?: string;
+}
+
+export function useContentImageSource(imageUrl?: string | null): ContentImageSource | undefined {
   const { isOnline } = useNetworkStatus();
   const cacheVersion = useDownloadManagerStore((state) => state.cacheVersion);
-  const [cached, setCached] = useState<{ imageUrl: string; uri: string } | null>(null);
+  const [cached, setCached] = useState<{ imageUrl: string; uri: string; cacheKey?: string } | null>(
+    null,
+  );
 
   useEffect(() => {
     if (!imageUrl) return;
@@ -65,11 +73,16 @@ export function useContentImageSource(imageUrl?: string | null): ImageSourceProp
 
       if (isOnline) {
         try {
-          await revalidateContentImage(currentUrl);
+          const revalidatedKey = await revalidateContentImage(currentUrl);
           if (cancelled) return;
           const refreshed = await readLocalSource(currentUrl);
-          if (!cancelled && refreshed && refreshed !== localUri) {
+          if (cancelled || !refreshed) return;
+          if (refreshed !== localUri) {
             setCached({ imageUrl: currentUrl, uri: refreshed });
+          } else if (revalidatedKey) {
+            // Same local path, new bytes: pass the validator as the ExpoImage
+            // cache key so the mounted image stops serving the old pixels.
+            setCached({ imageUrl: currentUrl, uri: refreshed, cacheKey: revalidatedKey });
           }
         } catch (err) {
           logger.warn('Failed to revalidate content image', currentUrl, err);
@@ -85,6 +98,8 @@ export function useContentImageSource(imageUrl?: string | null): ImageSourceProp
   }, [imageUrl, cacheVersion, isOnline]);
 
   if (!imageUrl) return undefined;
-  if (cached && cached.imageUrl === imageUrl) return { uri: cached.uri };
+  if (cached && cached.imageUrl === imageUrl) {
+    return cached.cacheKey ? { uri: cached.uri, cacheKey: cached.cacheKey } : { uri: cached.uri };
+  }
   return { uri: imageUrl };
 }

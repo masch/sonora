@@ -11,13 +11,6 @@ type ContentImageProps = Omit<ComponentProps<typeof TwImage>, 'source'> & {
   imageUrl?: string | null;
 };
 
-function sourceUriOf(source: ComponentProps<typeof TwImage>['source']): string | null {
-  if (source && typeof source === 'object' && 'uri' in source && typeof source.uri === 'string') {
-    return source.uri;
-  }
-  return null;
-}
-
 /**
  * Renders a remote content image, preferring its offline-cached local copy.
  * Experiences without a cover, or whose cover fails to load, fall back to the
@@ -40,11 +33,11 @@ export function ContentImage({
   const primaryUrl = imageUrl && imageUrl !== fallbackUrl ? imageUrl : fallbackUrl;
   const primarySource = useContentImageSource(primaryUrl);
   const fallbackSource = useContentImageSource(fallbackUrl);
-  const primaryUri = sourceUriOf(primarySource);
+  const primaryUri = primarySource?.uri ?? null;
   const showFallback =
     primaryUrl === fallbackUrl || (primaryUri !== null && failedSourceUri === primaryUri);
   const source = showFallback ? fallbackSource : primarySource;
-  const renderedUri = sourceUriOf(source);
+  const renderedUri = source?.uri ?? null;
 
   const handleLoadStart: ContentImageProps['onLoadStart'] = () => {
     setLoading(true);

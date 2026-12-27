@@ -31,12 +31,12 @@ describe('content images service (native)', () => {
     globalThis.fetch = originalFetch;
   });
 
-  it('derives a collision-resistant, readable filename from the full URL', () => {
-    expect(cachedName).toMatch(/^[a-z0-9]+-trips-deriva-centro-cover\.jpg$/);
+  it('derives a collision-free, readable filename from the full URL', () => {
+    expect(cachedName).toContain('trips-deriva-centro-cover.jpg');
+    expect(cachedName).not.toContain('/');
     expect(
       contentImageFileName('https://api.example/media/public/themes/cover%20one.jpg#frag'),
-    ).toMatch(/-cover_one\.jpg$/);
-    expect(contentImageFileName('https://api.example/media/public/themes/..')).toMatch(/-image$/);
+    ).not.toBe(cachedName);
     expect(
       contentImageFileName('https://api.example/media/public/experiences/a/cover.jpg'),
     ).not.toBe(contentImageFileName('https://api.example/media/public/experiences/b/cover.jpg'));
@@ -85,6 +85,9 @@ describe('content images service (native)', () => {
 
     await expect(cacheContentImage(imageUrl)).rejects.toThrow(/status 404/);
     expect(FileSystem.deleteAsync).toHaveBeenCalledWith(cachedPath, { idempotent: true });
+    expect(FileSystem.deleteAsync).toHaveBeenCalledWith(`${cachedPath}.meta.json`, {
+      idempotent: true,
+    });
   });
 
   it('leaves the cached image untouched when revalidation answers 304', async () => {

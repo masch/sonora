@@ -70,6 +70,9 @@ function artifactCacheControl(env: Env | undefined, stored?: string): string {
 /**
  * Splits an `If-None-Match` header into entity-tags, ignoring commas inside a
  * quoted tag (`"old,*,tag"` is one tag, not three candidates).
+ *
+ * Entity-tag grammar has no quoted-pair escapes, so toggling on `"` is enough;
+ * weak validators (`W/"tag"`) are kept as written and compared weakly below.
  */
 function entityTags(header: string): string[] {
   const tags: string[] = [];
@@ -90,13 +93,21 @@ function entityTags(header: string): string[] {
   return tags;
 }
 
+function weakOpaqueTag(tag: string): string {
+  return tag.startsWith('W/') ? tag.slice(2) : tag;
+}
+
 /**
  * Whether an `If-None-Match` header names the stored etag (or `*`), asking the
- * cache to keep what it already holds. The header may list several tags.
+ * cache to keep what it already holds. The header may list several tags and
+ * `If-None-Match` uses the weak comparison function.
  */
 function ifNoneMatchMatches(header: string | undefined, etag: string): boolean {
   if (!header) return false;
-  return entityTags(header).some((candidate) => candidate === '*' || candidate === etag);
+  const stored = weakOpaqueTag(etag);
+  return entityTags(header).some(
+    (candidate) => candidate === '*' || weakOpaqueTag(candidate) === stored,
+  );
 }
 
 const PMTILES_SCHEME = 'pmtiles://';

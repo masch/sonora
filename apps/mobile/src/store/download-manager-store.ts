@@ -14,6 +14,7 @@ import {
 } from '@/services/experience-storage';
 import { getDeviceId } from '@/storage/app-storage';
 import { logger } from '@/utils/logger';
+import { withDeadline } from '@/utils/deadline';
 import type { TranslationKeys } from '@/i18n/types';
 
 export type DownloadStatus = 'idle' | 'queued' | 'downloading' | 'completed' | 'error';
@@ -120,37 +121,35 @@ export const IMAGE_CACHE_TIMEOUT_MS = 5000;
 // Content images are supplementary to the audio download: a cover that cannot be
 // cached, or that stalls past the deadline, logs a warning and never fails or
 // blocks the audio's success.
-async function cacheImageWithTimeout(imageUrl: string): Promise<void> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+async function cacheImageWithTimeout(imageUrl: string, label: string): Promise<void> {
   try {
-    await Promise.race([
-      cacheContentImage(imageUrl),
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(
-          () => reject(new Error('image cache timed out')),
-          IMAGE_CACHE_TIMEOUT_MS,
-        );
-      }),
-    ]);
+    await withDeadline(cacheContentImage(imageUrl), IMAGE_CACHE_TIMEOUT_MS, `${label} timed out`);
   } catch (err) {
     logger.warn('Failed to cache content image for download', imageUrl, err);
-  } finally {
-    if (timer) clearTimeout(timer);
   }
 }
 
+let defaultCoverTask: Promise<void> | null = null;
+let defaultCoverCached = false;
+
 function cacheDefaultCover(): void {
-  // Independent, best effort: an experience whose remote cover fails offline still
-  // needs the default cover cached. Never awaited by the audio download.
-  void cacheContentImage(defaultExperienceCoverUrl()).catch((err) => {
-    logger.warn('Failed to cache default cover for download', err);
-  });
+  // Independent and best effort, but coalesced: a first sync of many experiences
+  // issues at most one in-flight default-cover cache, bounded by the same deadline.
+  if (defaultCoverCached || defaultCoverTask) return;
+  const url = defaultExperienceCoverUrl();
+  defaultCoverTask = cacheImageWithTimeout(url, 'default cover cache')
+    .then(() => {
+      defaultCoverCached = true;
+    })
+    .finally(() => {
+      defaultCoverTask = null;
+    });
 }
 
 async function cacheDownloadImage(imageUrl: string | null | undefined): Promise<void> {
   cacheDefaultCover();
   if (!imageUrl) return;
-  await cacheImageWithTimeout(imageUrl);
+  await cacheImageWithTimeout(imageUrl, 'cover cache');
 }
 
 async function performFileDownload(

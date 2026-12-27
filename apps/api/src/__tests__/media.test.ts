@@ -405,6 +405,26 @@ describe('GET /media/public/:key', () => {
     expect(body.glyphs).toBe(`${STAGING_ORIGIN}${mapGlyphsPath()}`);
   });
 
+  it('answers 304 for a weak ETag naming the stored etag', async () => {
+    const key = 'experiences/covers/trips-deriva-centro-cover.jpg';
+    const { bucket } = publicBucket({
+      [key]: {
+        bytes: new Uint8Array([0xff, 0xd8, 0xff]),
+        contentType: 'image/jpeg',
+        etag: '"cover-etag"',
+      },
+    });
+
+    const res = await app.fetch(
+      new Request(`${PRODUCTION_ORIGIN}/media/public/${key}`, {
+        headers: { 'If-None-Match': 'W/"cover-etag"' },
+      }),
+      { PUBLIC_BUCKET: bucket } as never,
+    );
+
+    expect(res.status).toBe(304);
+  });
+
   it('serves the object when If-None-Match does not match', async () => {
     const key = 'experiences/covers/trips-deriva-centro-cover.jpg';
     const bytes = new Uint8Array([0xff, 0xd8, 0xff]);

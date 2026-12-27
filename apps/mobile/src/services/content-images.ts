@@ -14,32 +14,19 @@ export function defaultExperienceCoverUrl(): string {
   return `${APP_CONFIG.apiBaseUrl}${DEFAULT_EXPERIENCE_COVER_PATH}`;
 }
 
-function urlHash(value: string): string {
-  let hash = 5381;
-  for (let i = 0; i < value.length; i += 1) {
-    hash = ((hash << 5) + hash + value.charCodeAt(i)) >>> 0;
-  }
-  return hash.toString(36);
-}
-
 /**
- * Local filename for a remote content image: a hash of the full URL plus its
- * readable basename. Two paths that share `cover.jpg` still get distinct cache
- * entries, and the descriptive name stays legible on disk.
+ * Local filename for a remote content image.
+ *
+ * The whole URL is percent-encoded as one path segment: distinct URLs cannot
+ * collide (there is no shortened digest), and the readable basename stays near
+ * the end. Percent-encoding keeps the value a safe single filename; the extra
+ * replacement escapes the punctuation RFC 3986 leaves unescaped.
  */
 export function contentImageFileName(imageUrl: string): string {
-  const withoutQuery = imageUrl.split(/[?#]/, 1)[0] ?? '';
-  const lastSlash = withoutQuery.lastIndexOf('/');
-  const basename = lastSlash >= 0 ? withoutQuery.slice(lastSlash + 1) : withoutQuery;
-  let decoded = basename;
-  try {
-    decoded = decodeURIComponent(basename);
-  } catch {
-    // Keep the raw segment when it is not valid percent-encoding.
-  }
-  const sanitized = decoded.replace(/[^a-zA-Z0-9._-]/g, '_');
-  const readable = !sanitized || sanitized === '.' || sanitized === '..' ? 'image' : sanitized;
-  return `${urlHash(imageUrl)}-${readable}`;
+  return encodeURIComponent(imageUrl).replace(
+    /[!'()*~]/g,
+    (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
 }
 
 function nativeContentImagesDir(): string | null {
@@ -180,6 +167,10 @@ export async function cacheContentImage(imageUrl: string): Promise<void> {
     // body as if it were a cached image.
     try {
       await FileSystem.deleteAsync(targetUri, { idempotent: true });
+      const metadataUri = nativeContentImageMetadataUri(imageUrl);
+      if (metadataUri) {
+        await FileSystem.deleteAsync(metadataUri, { idempotent: true });
+      }
     } catch {
       // Best effort cleanup; the failure below is the contract.
     }
@@ -194,37 +185,39 @@ export async function cacheContentImage(imageUrl: string): Promise<void> {
  *
  * Only cached images are revalidated. A 304 leaves the stored file/cache entry
  * untouched; a 200 replaces it and stores the new ETag (sidecar file on native,
- * cached Response headers on web). Best effort: errors never escape.
+ * cached Response headers on web). Returns the new validator when the bytes
+ * changed, so the caller can bust its in-memory image cache for the same path.
+ * Best effort: errors never escape and return null.
  */
-export async function revalidateContentImage(imageUrl: string): Promise<void> {
-  if (!imageUrl) return;
+export async function revalidateContentImage(imageUrl: string): Promise<string | null> {
+  if (!imageUrl) return null;
   try {
     if (Platform.OS === 'web') {
       const cache = await openWebContentImageCache();
-      if (!cache) return;
+      if (!cache) return null;
       const cached = await cache.match(imageUrl);
-      if (!cached) return;
+      if (!cached) return null;
       const etag = cached.headers.get('etag');
       const headers: Record<string, string> = {};
       if (etag) headers['If-None-Match'] = etag;
       const response = await fetch(imageUrl, { headers });
-      if (response.status === 304 || !response.ok) return;
+      if (response.status === 304 || !response.ok) return null;
       await cache.put(imageUrl, response);
-      return;
+      return response.headers.get('etag') ?? 'revalidated';
     }
 
     const targetUri = nativeContentImageUri(imageUrl);
-    if (!targetUri) return;
+    if (!targetUri) return null;
     const info = await FileSystem.getInfoAsync(targetUri);
-    if (!info.exists) return;
+    if (!info.exists) return null;
     const etag = await readNativeEtag(imageUrl);
     const headers: Record<string, string> = {};
     if (etag) headers['If-None-Match'] = etag;
     const response = await fetch(imageUrl, { headers });
-    if (response.status === 304 || !response.ok) return;
+    if (response.status === 304 || !response.ok) return null;
 
     const dir = nativeContentImagesDir();
-    if (!dir) return;
+    if (!dir) return null;
     await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
     const result = await FileSystem.downloadAsync(imageUrl, targetUri);
     if (
@@ -232,11 +225,13 @@ export async function revalidateContentImage(imageUrl: string): Promise<void> {
       typeof result.status === 'number' &&
       (result.status < 200 || result.status >= 300)
     ) {
-      return;
+      return null;
     }
     const newEtag = headerValue(result?.headers, 'etag') ?? headerValue(response.headers, 'etag');
     await writeNativeEtag(imageUrl, newEtag);
+    return newEtag ?? 'revalidated';
   } catch {
     // Revalidation is best effort: the caller keeps rendering the cached copy.
+    return null;
   }
 }

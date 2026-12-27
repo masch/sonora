@@ -155,6 +155,21 @@ describe('ContentImage', () => {
     });
   });
 
+  it('passes the new validator as cacheKey when revalidation refreshes the same path', async () => {
+    const localUri = 'file:///mock-documents/content-images/local-cover.jpg';
+    mockGetCachedContentImageUri.mockResolvedValue(localUri);
+    mockRevalidateContentImage.mockResolvedValue('"new-etag"');
+
+    await render(<ContentImage imageUrl={remoteUrl} testID="cover" />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('cover').props.source).toEqual({
+        uri: localUri,
+        cacheKey: '"new-etag"',
+      });
+    });
+  });
+
   it('re-checks the cache when the download store cacheVersion changes', async () => {
     mockGetCachedContentImageUri.mockResolvedValueOnce(null);
 
