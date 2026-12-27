@@ -3,10 +3,10 @@ import { Platform } from 'react-native';
 
 import { ApiClient } from '@/services/api-client';
 import {
-  nativeTrackAudioUri,
+  nativeExperienceAudioUri,
   WEB_AUDIO_CACHE_NAME,
-  webTrackCacheKey,
-} from '@/services/track-storage';
+  webExperienceCacheKey,
+} from '@/services/experience-storage';
 
 /**
  * Themes that offer the "download all" prompt when their list opens.
@@ -30,21 +30,21 @@ async function openWebCache(): Promise<Cache | null> {
 }
 
 /** Whether the mobile app already holds the audio for this track. */
-export async function isTrackStoredOnDevice(trackId: string): Promise<boolean> {
-  if (!trackId) return false;
+export async function isTrackStoredOnDevice(experienceId: string): Promise<boolean> {
+  if (!experienceId) return false;
 
   if (Platform.OS === 'web') {
     const cache = await openWebCache();
     if (!cache) return false;
     try {
-      return Boolean(await cache.match(webTrackCacheKey(trackId)));
+      return Boolean(await cache.match(webExperienceCacheKey(experienceId)));
     } catch {
       return false;
     }
   }
 
   try {
-    const info = await FileSystem.getInfoAsync(nativeTrackAudioUri(trackId));
+    const info = await FileSystem.getInfoAsync(nativeExperienceAudioUri(experienceId));
     return info.exists;
   } catch {
     return false;

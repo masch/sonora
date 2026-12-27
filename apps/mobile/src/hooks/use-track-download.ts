@@ -7,11 +7,11 @@ import { useDownloadManagerStore } from '@/store/download-manager-store';
 import type { DownloadEntry as StoreDownloadEntry } from '@/store/download-manager-store';
 import { logger } from '@/utils/logger';
 import {
-  nativeTrackAudioUri,
-  nativeTrackMetadataUri,
+  nativeExperienceAudioUri,
+  nativeExperienceMetadataUri,
   WEB_AUDIO_CACHE_NAME,
-  webTrackCacheKey,
-} from '@/services/track-storage';
+  webExperienceCacheKey,
+} from '@/services/experience-storage';
 import { useAudioPlayerStore } from '@/store/audio-player-store';
 import { useNetworkStatus } from '@/hooks/use-network-status';
 
@@ -24,13 +24,13 @@ export interface TrackDownloadState {
   errorMsg: string | null;
 }
 
-const getTargetUri = (trackId: string | null) => {
-  if (!trackId) return null;
-  return nativeTrackAudioUri(trackId);
+const getTargetUri = (experienceId: string | null) => {
+  if (!experienceId) return null;
+  return nativeExperienceAudioUri(experienceId);
 };
 
 interface LocalCache {
-  trackId: string;
+  experienceId: string;
   localUri: string;
   etag?: string | null;
 }
@@ -41,12 +41,12 @@ interface LocalCache {
 function mapStoreEntry(
   entry: StoreDownloadEntry | undefined,
   localCache: LocalCache | null,
-  currentTrackId: string | null,
+  currentExperienceId: string | null,
   t: AppTFunction,
 ): TrackDownloadState {
   if (!entry) {
     // No store entry — use cached local URI from FS check if it belongs to current track
-    if (localCache && localCache.trackId === currentTrackId) {
+    if (localCache && localCache.experienceId === currentExperienceId) {
       return {
         status: 'completed',
         progress: 100,
@@ -100,7 +100,7 @@ function mapStoreEntry(
  * centralized download store.
  */
 export function useTrackDownload(
-  trackId: string | null,
+  experienceId: string | null,
   remoteAudioUrl: string | null,
   trackTitle: string,
 ): TrackDownloadState & { startDownload: () => void; deleteTrackLocal: () => Promise<void> } {
@@ -108,7 +108,9 @@ export function useTrackDownload(
   const { isOnline } = useNetworkStatus();
 
   // Subscribe to the store entry for this specific track
-  const storeEntry = useDownloadManagerStore((s) => (trackId ? s.downloads[trackId] : undefined));
+  const storeEntry = useDownloadManagerStore((s) =>
+    experienceId ? s.downloads[experienceId] : undefined,
+  );
 
   // Cached local URI from filesystem check — survives across renders
   const [localCache, setLocalCache] = useState<LocalCache | null>(null);
@@ -128,8 +130,8 @@ export function useTrackDownload(
 
   // Check for pre-existing local file and validate its ETag
   useEffect(() => {
-    if (!trackId) return;
-    const currentTrackId = trackId;
+    if (!experienceId) return;
+    const currentExperienceId = experienceId;
 
     let cancelled = false;
     // The background ETag verification fetch is aborted by this controller
@@ -146,7 +148,7 @@ export function useTrackDownload(
         if (typeof caches !== 'undefined') {
           try {
             const cache = await caches.open(WEB_AUDIO_CACHE_NAME);
-            const cacheKey = webTrackCacheKey(currentTrackId);
+            const cacheKey = webExperienceCacheKey(currentExperienceId);
             const cachedResponse = await cache.match(cacheKey);
             if (cachedResponse) {
               const blob = await cachedResponse.blob();
@@ -159,13 +161,13 @@ export function useTrackDownload(
           }
         }
       } else {
-        const targetUri = getTargetUri(currentTrackId);
+        const targetUri = getTargetUri(currentExperienceId);
         if (targetUri) {
           try {
             const info = await FileSystem.getInfoAsync(targetUri);
             if (info.exists) {
               localUri = info.uri;
-              const metadataUri = nativeTrackMetadataUri(currentTrackId);
+              const metadataUri = nativeExperienceMetadataUri(currentExperienceId);
               const metaInfo = await FileSystem.getInfoAsync(metadataUri);
               if (metaInfo.exists) {
                 const content = await FileSystem.readAsStringAsync(metadataUri);
@@ -186,7 +188,7 @@ export function useTrackDownload(
         if (Platform.OS === 'web') {
           replaceOwnedWebObjectUrl(localUri);
         }
-        setLocalCache({ trackId: currentTrackId, localUri, etag: cachedEtag });
+        setLocalCache({ experienceId: currentExperienceId, localUri, etag: cachedEtag });
 
         // If online and remoteAudioUrl is available, perform background verification of the ETag
         if (isOnline && remoteAudioUrl) {
@@ -213,24 +215,24 @@ export function useTrackDownload(
 
               if (serverEtag && serverEtag !== cachedEtag) {
                 logger.warn(
-                  `[CACHE_INVALIDATION] Audio ETag mismatch for track ${currentTrackId}. Local: ${cachedEtag}, Server: ${serverEtag}. Invalidating cache...`,
+                  `[CACHE_INVALIDATION] Audio ETag mismatch for track ${currentExperienceId}. Local: ${cachedEtag}, Server: ${serverEtag}. Invalidating cache...`,
                 );
 
                 // Delete local cache files due to ETag mismatch
                 if (Platform.OS === 'web') {
                   if (typeof caches !== 'undefined') {
                     const cache = await caches.open(WEB_AUDIO_CACHE_NAME);
-                    const cacheKey = webTrackCacheKey(currentTrackId);
+                    const cacheKey = webExperienceCacheKey(currentExperienceId);
                     await cache.delete(cacheKey);
                   }
                 } else {
-                  const targetUri = getTargetUri(currentTrackId);
+                  const targetUri = getTargetUri(currentExperienceId);
                   if (targetUri) {
                     const info = await FileSystem.getInfoAsync(targetUri);
                     if (info.exists) {
                       await FileSystem.deleteAsync(targetUri);
                     }
-                    const metadataUri = nativeTrackMetadataUri(currentTrackId);
+                    const metadataUri = nativeExperienceMetadataUri(currentExperienceId);
                     const metaInfo = await FileSystem.getInfoAsync(metadataUri);
                     if (metaInfo.exists) {
                       await FileSystem.deleteAsync(metadataUri);
@@ -239,7 +241,7 @@ export function useTrackDownload(
                 }
 
                 // Reset Zustand store to idle so derived state updates immediately
-                useDownloadManagerStore.getState().cancel(currentTrackId);
+                useDownloadManagerStore.getState().cancel(currentExperienceId);
 
                 if (!cancelled) {
                   replaceOwnedWebObjectUrl(null);
@@ -253,7 +255,7 @@ export function useTrackDownload(
             }
           } catch (err) {
             logger.warn(
-              `Failed to verify server ETag for track ${currentTrackId} (network or timeout):`,
+              `Failed to verify server ETag for track ${currentExperienceId} (network or timeout):`,
               err,
             );
           }
@@ -276,24 +278,24 @@ export function useTrackDownload(
         replaceOwnedWebObjectUrl(null);
       }
     };
-  }, [trackId, remoteAudioUrl, isOnline]);
+  }, [experienceId, remoteAudioUrl, isOnline]);
 
   // Derive state from store entry + cached local file
-  const state = !trackId
+  const state = !experienceId
     ? { status: 'idle' as DownloadStatus, progress: 0, localAudioUri: null, errorMsg: null }
-    : mapStoreEntry(storeEntry, localCache, trackId, t);
+    : mapStoreEntry(storeEntry, localCache, experienceId, t);
 
   function startDownload() {
-    if (!trackId || !remoteAudioUrl) {
-      logger.warn('useTrackDownload: cannot start download — missing trackId or URL');
+    if (!experienceId || !remoteAudioUrl) {
+      logger.warn('useTrackDownload: cannot start download — missing experienceId or URL');
       return;
     }
 
-    useDownloadManagerStore.getState().enqueue(trackId, remoteAudioUrl, trackTitle);
+    useDownloadManagerStore.getState().enqueue(experienceId, remoteAudioUrl, trackTitle);
   }
 
   async function deleteTrackLocal() {
-    if (!trackId) return;
+    if (!experienceId) return;
 
     if (Platform.OS === 'web') {
       replaceOwnedWebObjectUrl(null);
@@ -301,18 +303,18 @@ export function useTrackDownload(
       if (typeof caches !== 'undefined') {
         try {
           const cache = await caches.open(WEB_AUDIO_CACHE_NAME);
-          const cacheKey = webTrackCacheKey(trackId);
+          const cacheKey = webExperienceCacheKey(experienceId);
           await cache.delete(cacheKey);
         } catch (err: unknown) {
           const msg = err instanceof Error ? err.message : 'Failed to delete web cache';
           logger.error(msg);
         }
       }
-      useDownloadManagerStore.getState().cancel(trackId);
+      useDownloadManagerStore.getState().cancel(experienceId);
       return;
     }
 
-    const targetUri = getTargetUri(trackId);
+    const targetUri = getTargetUri(experienceId);
     if (!targetUri) return;
 
     try {
@@ -325,7 +327,7 @@ export function useTrackDownload(
       const msg = err instanceof Error ? err.message : t('errors.deleteFailed');
       logger.error(msg);
     }
-    useDownloadManagerStore.getState().cancel(trackId);
+    useDownloadManagerStore.getState().cancel(experienceId);
   }
 
   return {

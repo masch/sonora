@@ -5,12 +5,12 @@ import { create } from 'zustand';
 import { AnalyticsService } from '@/services/analytics';
 import { ApiClient } from '@/services/api-client';
 import {
-  nativeTrackAudioUri,
-  nativeTrackDir,
-  nativeTrackMetadataUri,
+  nativeExperienceAudioUri,
+  nativeExperienceDir,
+  nativeExperienceMetadataUri,
   WEB_AUDIO_CACHE_NAME,
-  webTrackCacheKey,
-} from '@/services/track-storage';
+  webExperienceCacheKey,
+} from '@/services/experience-storage';
 import { getDeviceId } from '@/storage/app-storage';
 import { logger } from '@/utils/logger';
 import type { TranslationKeys } from '@/i18n/types';
@@ -50,7 +50,7 @@ export interface DownloadEntry {
 }
 
 export interface DownloadItem {
-  trackId: string;
+  experienceId: string;
   url: string;
   title: string;
 }
@@ -63,12 +63,12 @@ export interface DownloadManagerState {
 }
 
 export interface DownloadManagerActions {
-  enqueue: (trackId: string, url: string, title: string) => void;
-  cancel: (trackId: string) => void;
-  getDownload: (trackId: string) => DownloadEntry | undefined;
-  _completeDownload: (trackId: string, localUri: string) => void;
-  _failDownload: (trackId: string, error: DownloadErrorPayload) => void;
-  _updateProgress: (trackId: string, progress: number) => void;
+  enqueue: (experienceId: string, url: string, title: string) => void;
+  cancel: (experienceId: string) => void;
+  getDownload: (experienceId: string) => DownloadEntry | undefined;
+  _completeDownload: (experienceId: string, localUri: string) => void;
+  _failDownload: (experienceId: string, error: DownloadErrorPayload) => void;
+  _updateProgress: (experienceId: string, progress: number) => void;
 }
 
 export type DownloadManagerStore = DownloadManagerState & DownloadManagerActions;
@@ -79,13 +79,13 @@ export type DownloadManagerStore = DownloadManagerState & DownloadManagerActions
 // discards them (cancel of a completed download, or a failed re-download).
 const webObjectUrlRegistry = new Map<string, string>();
 
-function registerWebObjectUrl(trackId: string, url: string): void {
-  webObjectUrlRegistry.set(trackId, url);
+function registerWebObjectUrl(experienceId: string, url: string): void {
+  webObjectUrlRegistry.set(experienceId, url);
 }
 
-function revokeWebObjectUrl(trackId: string): void {
-  const url = webObjectUrlRegistry.get(trackId);
-  webObjectUrlRegistry.delete(trackId);
+function revokeWebObjectUrl(experienceId: string): void {
+  const url = webObjectUrlRegistry.get(experienceId);
+  webObjectUrlRegistry.delete(experienceId);
   if (url && typeof URL.revokeObjectURL === 'function') {
     URL.revokeObjectURL(url);
   }
@@ -93,9 +93,9 @@ function revokeWebObjectUrl(trackId: string): void {
 
 // Frees the URL a specific attempt created without touching a newer attempt's
 // URL for the same track (the registry maps each track to its latest URL).
-function releaseWebObjectUrl(trackId: string, url: string): void {
-  if (webObjectUrlRegistry.get(trackId) === url) {
-    webObjectUrlRegistry.delete(trackId);
+function releaseWebObjectUrl(experienceId: string, url: string): void {
+  if (webObjectUrlRegistry.get(experienceId) === url) {
+    webObjectUrlRegistry.delete(experienceId);
   }
   if (typeof URL.revokeObjectURL === 'function') {
     URL.revokeObjectURL(url);
@@ -112,14 +112,14 @@ interface ActiveDownload {
 const activeDownloads = new Map<string, ActiveDownload>();
 
 async function performFileDownload(
-  trackId: string,
+  experienceId: string,
   url: string,
   onProgress: (progress: number) => void,
   onCancelable: (cancel: () => void) => void,
   isCancelled: () => boolean,
 ): Promise<{ localUri: string }> {
-  const parentDir = nativeTrackDir(trackId);
-  const targetUri = nativeTrackAudioUri(trackId);
+  const parentDir = nativeExperienceDir(experienceId);
+  const targetUri = nativeExperienceAudioUri(experienceId);
 
   // Ensure directory exists
   await FileSystem.makeDirectoryAsync(parentDir, { intermediates: true });
@@ -163,10 +163,10 @@ async function performFileDownload(
 
   if (etag) {
     try {
-      const metadataUri = nativeTrackMetadataUri(trackId);
+      const metadataUri = nativeExperienceMetadataUri(experienceId);
       await FileSystem.writeAsStringAsync(metadataUri, JSON.stringify({ etag, url }));
     } catch (err) {
-      logger.error('Failed to write metadata for track', trackId, err);
+      logger.error('Failed to write metadata for track', experienceId, err);
     }
   }
 
@@ -174,7 +174,7 @@ async function performFileDownload(
 }
 
 async function performWebDownload(
-  trackId: string,
+  experienceId: string,
   url: string,
   onProgress: (progress: number) => void,
   signal?: AbortSignal,
@@ -186,13 +186,13 @@ async function performWebDownload(
   if (typeof caches !== 'undefined') {
     try {
       const cache = await caches.open(WEB_AUDIO_CACHE_NAME);
-      const cacheKey = webTrackCacheKey(trackId);
+      const cacheKey = webExperienceCacheKey(experienceId);
       const cached = await cache.match(cacheKey);
       if (cached) {
         const blob = await cached.blob();
         onProgress(100);
         const localUri = URL.createObjectURL(blob);
-        registerWebObjectUrl(trackId, localUri);
+        registerWebObjectUrl(experienceId, localUri);
         return { localUri };
       }
     } catch {
@@ -212,7 +212,7 @@ async function performWebDownload(
   if (typeof caches === 'undefined' || !reader) {
     const blob = await response.blob();
     const localUri = URL.createObjectURL(blob);
-    registerWebObjectUrl(trackId, localUri);
+    registerWebObjectUrl(experienceId, localUri);
     return { localUri };
   }
 
@@ -242,7 +242,7 @@ async function performWebDownload(
 
   const blob = new Blob(chunks as BlobPart[], { type: 'audio/mpeg' });
   const localUri = URL.createObjectURL(blob);
-  registerWebObjectUrl(trackId, localUri);
+  registerWebObjectUrl(experienceId, localUri);
 
   // Cache the response constructed from the downloaded blob using a stable cache key
   const cachedResponse = new Response(blob, {
@@ -253,21 +253,21 @@ async function performWebDownload(
       ...(etag ? { 'x-audio-etag': etag } : {}),
     },
   });
-  const cacheKey = webTrackCacheKey(trackId);
+  const cacheKey = webExperienceCacheKey(experienceId);
   try {
     await cache.put(cacheKey, cachedResponse);
   } catch (err) {
-    releaseWebObjectUrl(trackId, localUri);
+    releaseWebObjectUrl(experienceId, localUri);
     throw err;
   }
 
   return { localUri };
 }
 
-async function performDownload(trackId: string, url: string, title: string) {
+async function performDownload(experienceId: string, url: string, title: string) {
   const isWeb = Platform.OS === 'web';
 
-  AnalyticsService.trackEvent('audio_download_started', { track_id: trackId, url, title });
+  AnalyticsService.trackEvent('audio_download_started', { track_id: experienceId, url, title });
 
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   let cancelled = false;
@@ -279,20 +279,20 @@ async function performDownload(trackId: string, url: string, title: string) {
       cancelNative?.();
     },
   };
-  activeDownloads.set(trackId, handle);
+  activeDownloads.set(experienceId, handle);
   const isCurrent = () =>
     !cancelled &&
-    activeDownloads.get(trackId) === handle &&
-    useDownloadManagerStore.getState().downloads[trackId]?.status === 'downloading';
+    activeDownloads.get(experienceId) === handle &&
+    useDownloadManagerStore.getState().downloads[experienceId]?.status === 'downloading';
   const onProgress = (progress: number) => {
-    if (isCurrent()) useDownloadManagerStore.getState()._updateProgress(trackId, progress);
+    if (isCurrent()) useDownloadManagerStore.getState()._updateProgress(experienceId, progress);
   };
 
   try {
     const { localUri } = isWeb
-      ? await performWebDownload(trackId, url, onProgress, controller?.signal)
+      ? await performWebDownload(experienceId, url, onProgress, controller?.signal)
       : await performFileDownload(
-          trackId,
+          experienceId,
           url,
           onProgress,
           (cancel) => {
@@ -303,24 +303,24 @@ async function performDownload(trackId: string, url: string, title: string) {
         );
 
     if (!isCurrent()) {
-      if (isWeb) releaseWebObjectUrl(trackId, localUri);
+      if (isWeb) releaseWebObjectUrl(experienceId, localUri);
       return;
     }
-    useDownloadManagerStore.getState()._completeDownload(trackId, localUri);
+    useDownloadManagerStore.getState()._completeDownload(experienceId, localUri);
   } catch (err: unknown) {
     if (!isCurrent()) return;
     const raw = err instanceof Error ? err.message : String(err);
-    logger.error('Download failed for', trackId, raw);
+    logger.error('Download failed for', experienceId, raw);
     useDownloadManagerStore
       .getState()
       ._failDownload(
-        trackId,
+        experienceId,
         err instanceof DownloadError
           ? { key: err.key, params: err.params }
           : { key: 'errors.downloadFailed' },
       );
   } finally {
-    if (activeDownloads.get(trackId) === handle) activeDownloads.delete(trackId);
+    if (activeDownloads.get(experienceId) === handle) activeDownloads.delete(experienceId);
   }
 }
 
@@ -335,7 +335,7 @@ function processQueue(
 
     const updatedDownloads = {
       ...state.downloads,
-      [next.trackId]: {
+      [next.experienceId]: {
         status: 'downloading' as DownloadStatus,
         progress: 0,
         localUri: null,
@@ -351,7 +351,7 @@ function processQueue(
     });
 
     // Fire-and-forget the actual download
-    performDownload(next.trackId, next.url, next.title);
+    performDownload(next.experienceId, next.url, next.title);
 
     state = get(); // Refresh state for next loop iteration
   }
@@ -363,8 +363,8 @@ export const useDownloadManagerStore = create<DownloadManagerStore>((set, get) =
   activeCount: 0,
   maxConcurrent: 3,
 
-  enqueue: (trackId: string, url: string, title: string) => {
-    const existing = get().downloads[trackId];
+  enqueue: (experienceId: string, url: string, title: string) => {
+    const existing = get().downloads[experienceId];
     if (existing && (existing.status === 'downloading' || existing.status === 'completed')) {
       return;
     }
@@ -373,7 +373,7 @@ export const useDownloadManagerStore = create<DownloadManagerStore>((set, get) =
     set({
       downloads: {
         ...get().downloads,
-        [trackId]: {
+        [experienceId]: {
           status: 'queued',
           progress: 0,
           localUri: null,
@@ -388,7 +388,7 @@ export const useDownloadManagerStore = create<DownloadManagerStore>((set, get) =
       set({
         downloads: {
           ...get().downloads,
-          [trackId]: {
+          [experienceId]: {
             status: 'downloading' as DownloadStatus,
             progress: 0,
             localUri: null,
@@ -398,33 +398,33 @@ export const useDownloadManagerStore = create<DownloadManagerStore>((set, get) =
         },
         activeCount: get().activeCount + 1,
       });
-      performDownload(trackId, url, title);
+      performDownload(experienceId, url, title);
     } else {
       // Add to FIFO queue
       set({
-        queue: [...get().queue, { trackId, url, title }],
+        queue: [...get().queue, { experienceId, url, title }],
       });
     }
   },
 
-  cancel: (trackId: string) => {
-    const entry = get().downloads[trackId];
+  cancel: (experienceId: string) => {
+    const entry = get().downloads[experienceId];
     if (!entry) return;
 
-    activeDownloads.get(trackId)?.cancel();
+    activeDownloads.get(experienceId)?.cancel();
 
     // A completed entry's blob URL is no longer the active playback source.
     if (entry.status === 'completed') {
-      revokeWebObjectUrl(trackId);
+      revokeWebObjectUrl(experienceId);
     }
 
-    const filteredQueue = get().queue.filter((item) => item.trackId !== trackId);
+    const filteredQueue = get().queue.filter((item) => item.experienceId !== experienceId);
     const isActive = entry.status === 'downloading';
 
     set({
       downloads: {
         ...get().downloads,
-        [trackId]: {
+        [experienceId]: {
           status: 'idle',
           progress: 0,
           localUri: null,
@@ -441,22 +441,22 @@ export const useDownloadManagerStore = create<DownloadManagerStore>((set, get) =
     }
   },
 
-  getDownload: (trackId: string) => {
-    return get().downloads[trackId];
+  getDownload: (experienceId: string) => {
+    return get().downloads[experienceId];
   },
 
-  _completeDownload: (trackId: string, localUri: string) => {
-    const entry = get().downloads[trackId];
+  _completeDownload: (experienceId: string, localUri: string) => {
+    const entry = get().downloads[experienceId];
     if (!entry) {
-      logger.error('Attempted to complete download for non-existent track:', trackId);
+      logger.error('Attempted to complete download for non-existent track:', experienceId);
       return;
     }
     const { title } = entry;
-    AnalyticsService.trackEvent('audio_download_completed', { track_id: trackId, title });
+    AnalyticsService.trackEvent('audio_download_completed', { track_id: experienceId, title });
     set({
       downloads: {
         ...get().downloads,
-        [trackId]: {
+        [experienceId]: {
           status: 'completed',
           progress: 100,
           localUri,
@@ -470,25 +470,25 @@ export const useDownloadManagerStore = create<DownloadManagerStore>((set, get) =
     processQueue(get, set);
   },
 
-  _failDownload: (trackId: string, error: DownloadErrorPayload) => {
-    const entry = get().downloads[trackId];
+  _failDownload: (experienceId: string, error: DownloadErrorPayload) => {
+    const entry = get().downloads[experienceId];
     if (!entry) {
-      logger.error('Attempted to fail download for non-existent track:', trackId);
+      logger.error('Attempted to fail download for non-existent track:', experienceId);
       return;
     }
     // The failed download's object URL (if any) is never exposed — free it.
-    revokeWebObjectUrl(trackId);
+    revokeWebObjectUrl(experienceId);
     const { title } = entry;
     AnalyticsService.trackEvent('audio_download_failed', {
-      track_id: trackId,
+      track_id: experienceId,
       error_msg: error.key,
       title,
     });
-    AnalyticsService.recordError(new Error(error.key), `Download failed for track ${trackId}`);
+    AnalyticsService.recordError(new Error(error.key), `Download failed for track ${experienceId}`);
     set({
       downloads: {
         ...get().downloads,
-        [trackId]: {
+        [experienceId]: {
           status: 'error',
           progress: 0,
           localUri: null,
@@ -502,14 +502,14 @@ export const useDownloadManagerStore = create<DownloadManagerStore>((set, get) =
     processQueue(get, set);
   },
 
-  _updateProgress: (trackId: string, progress: number) => {
-    const entry = get().downloads[trackId];
+  _updateProgress: (experienceId: string, progress: number) => {
+    const entry = get().downloads[experienceId];
     if (!entry || entry.status !== 'downloading') return;
 
     set({
       downloads: {
         ...get().downloads,
-        [trackId]: { ...entry, progress },
+        [experienceId]: { ...entry, progress },
       },
     });
   },

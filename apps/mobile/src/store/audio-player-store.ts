@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import { create } from 'zustand';
 
 import { AnalyticsService } from '@/services/analytics';
-import { trackIdFromLocalUri } from '@/services/track-storage';
+import { experienceIdFromLocalUri } from '@/services/experience-storage';
 import { logger } from '@/utils/logger';
 
 export type PlayerStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'stopped' | 'error';
@@ -118,12 +118,12 @@ function disableLockScreenControls(player: AudioPlayer) {
   }
 }
 
-export function getTrackIdFromUri(uri: string | null): string {
+export function getExperienceIdFromUri(uri: string | null): string {
   if (!uri) return 'unknown';
 
-  // For local cached files, the track ID is the parent directory name: /tracks/{trackId}/audio.mp3
-  const localTrackId = trackIdFromLocalUri(uri);
-  if (localTrackId) return localTrackId;
+  // For local cached files, the experience ID is the directory name: /experiences/{experienceId}/audio.mp3
+  const localExperienceId = experienceIdFromLocalUri(uri);
+  if (localExperienceId) return localExperienceId;
 
   const parts = uri.split('/');
   const lastPart = parts[parts.length - 1] || 'unknown';
@@ -165,7 +165,7 @@ export const useAudioPlayerStore = create<AudioPlayerStore & { _player: AudioPla
         set({ currentUri: uri, status: 'playing', errorMsg: null });
 
         AnalyticsService.trackEvent('audio_playback_started', {
-          track_id: getTrackIdFromUri(uri),
+          track_id: getExperienceIdFromUri(uri),
           uri,
           title: currentMetadata?.title ?? 'unknown',
           resume: !!resume,
@@ -181,7 +181,7 @@ export const useAudioPlayerStore = create<AudioPlayerStore & { _player: AudioPla
       set({ status: 'paused' });
 
       AnalyticsService.trackEvent('audio_playback_paused', {
-        track_id: getTrackIdFromUri(currentUri),
+        track_id: getExperienceIdFromUri(currentUri),
         position_ms: positionMs,
         title: currentMetadata?.title ?? 'unknown',
       });
@@ -195,7 +195,7 @@ export const useAudioPlayerStore = create<AudioPlayerStore & { _player: AudioPla
       set({ status: 'stopped', positionMs: 0, currentUri: null, currentMetadata: null });
 
       AnalyticsService.trackEvent('audio_playback_stopped', {
-        track_id: getTrackIdFromUri(currentUri),
+        track_id: getExperienceIdFromUri(currentUri),
         title: currentMetadata?.title ?? 'unknown',
       });
     },
@@ -206,7 +206,7 @@ export const useAudioPlayerStore = create<AudioPlayerStore & { _player: AudioPla
       set({ positionMs });
 
       AnalyticsService.trackEvent('audio_seeked', {
-        track_id: getTrackIdFromUri(currentUri),
+        track_id: getExperienceIdFromUri(currentUri),
         position_ms: positionMs,
         title: currentMetadata?.title ?? 'unknown',
       });
@@ -237,7 +237,7 @@ export const useAudioPlayerStore = create<AudioPlayerStore & { _player: AudioPla
       });
 
       AnalyticsService.trackEvent('audio_playback_started', {
-        track_id: getTrackIdFromUri(uri),
+        track_id: getExperienceIdFromUri(uri),
         uri,
         title: currentMetadata?.title ?? 'unknown',
         resume: !!pendingPlayRequest.resume,
@@ -267,13 +267,13 @@ export const useAudioPlayerStore = create<AudioPlayerStore & { _player: AudioPla
       set(partial);
 
       const currentUri = get().currentUri;
-      const trackId = currentUri ? getTrackIdFromUri(currentUri) : 'unknown';
+      const experienceId = currentUri ? getExperienceIdFromUri(currentUri) : 'unknown';
       const title = get().currentMetadata?.title ?? 'unknown';
 
       // Playback completed naturally
       if (partial.status === 'stopped' && prevStatus === 'playing') {
         AnalyticsService.trackEvent('audio_playback_completed', {
-          track_id: trackId,
+          track_id: experienceId,
           title,
         });
       }
@@ -281,13 +281,13 @@ export const useAudioPlayerStore = create<AudioPlayerStore & { _player: AudioPla
       // Playback failed
       if (partial.errorMsg && partial.errorMsg !== prevError) {
         AnalyticsService.trackEvent('audio_playback_failed', {
-          track_id: trackId,
+          track_id: experienceId,
           error_msg: partial.errorMsg,
           title,
         });
         AnalyticsService.recordError(
           new Error(partial.errorMsg),
-          `Playback failed for track ${trackId}`,
+          `Playback failed for experience ${experienceId}`,
         );
       }
     },

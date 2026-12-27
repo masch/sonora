@@ -48,7 +48,7 @@ describe('DownloadManagerStore', () => {
     expect(state.downloads['track-4'].status).toBe('queued');
     expect(state.downloads['track-4'].title).toBe('Track 4');
     expect(state.queue).toHaveLength(1);
-    expect(state.queue[0].trackId).toBe('track-4');
+    expect(state.queue[0].experienceId).toBe('track-4');
   });
 
   it('on completion, dequeues next FIFO', () => {
@@ -104,7 +104,7 @@ describe('DownloadManagerStore', () => {
     );
   });
 
-  it('getDownload returns entry for trackId', () => {
+  it('getDownload returns entry for experienceId', () => {
     useDownloadManagerStore.getState().enqueue('track-1', 'url-1', 'Track 1');
 
     const entry = useDownloadManagerStore.getState().getDownload('track-1');
