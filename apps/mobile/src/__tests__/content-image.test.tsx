@@ -4,10 +4,15 @@ import { ContentImage } from '@/components/content-image';
 import { useDownloadManagerStore } from '@/store/download-manager-store';
 
 const mockGetCachedContentImageUri = jest.fn();
+const mockGetCachedContentImageBlob = jest.fn();
 const mockRevalidateContentImage = jest.fn();
+const defaultCoverUrl =
+  'https://api.example/media/public/experiences/covers/tracks-pajaros-chiricotes-cover.jpg';
 jest.mock('@/services/content-images', () => ({
   getCachedContentImageUri: (...args: unknown[]) => mockGetCachedContentImageUri(...args),
+  getCachedContentImageBlob: (...args: unknown[]) => mockGetCachedContentImageBlob(...args),
   revalidateContentImage: (...args: unknown[]) => mockRevalidateContentImage(...args),
+  defaultExperienceCoverUrl: () => defaultCoverUrl,
 }));
 
 let mockIsOnline = true;
@@ -60,11 +65,28 @@ describe('ContentImage', () => {
     expect(mockRevalidateContentImage).toHaveBeenCalledWith(remoteUrl);
   });
 
-  it('does not resolve a source when no image URL is given', async () => {
+  it('uses the default cover when no image URL is given', async () => {
     await render(<ContentImage imageUrl={null} testID="cover" />);
 
-    expect(screen.getByTestId('cover').props.source).toBeUndefined();
-    expect(mockGetCachedContentImageUri).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(screen.getByTestId('cover').props.source).toEqual({ uri: defaultCoverUrl });
+    });
+    expect(mockGetCachedContentImageUri).toHaveBeenCalledWith(defaultCoverUrl);
+  });
+
+  it('falls back to the default cover when the remote image fails to load', async () => {
+    await render(<ContentImage imageUrl={remoteUrl} testID="cover" />);
+    await waitFor(() => {
+      expect(screen.getByTestId('cover').props.source).toEqual({ uri: remoteUrl });
+    });
+
+    await act(async () => {
+      screen.getByTestId('cover').props.onError?.({ error: '404' });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('cover').props.source).toEqual({ uri: defaultCoverUrl });
+    });
   });
 
   it('re-checks the cache when the download store cacheVersion changes', async () => {

@@ -8,3 +8,7 @@ export function absoluteMediaUrl(path: string, origin: string): string {
   if (/^https?:\/\//i.test(path)) return path;
   return `${origin}${path.startsWith('/') ? path : `/${path}`}`;
 }
+
+/** Cover shown when an experience has no cover or its image cannot be loaded. */
+export const DEFAULT_EXPERIENCE_COVER_PATH =
+  '/media/public/experiences/covers/tracks-pajaros-chiricotes-cover.jpg';

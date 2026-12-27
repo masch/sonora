@@ -1,10 +1,18 @@
+import { DEFAULT_EXPERIENCE_COVER_PATH } from '@sonora/shared';
 import * as FileSystem from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
+
+import { APP_CONFIG } from '@/config/app-config';
 
 /** Cache Storage bucket where web content images live, keyed by absolute image URL. */
 export const WEB_CONTENT_IMAGES_CACHE_NAME = 'sonora-content-images-cache';
 
 const CONTENT_IMAGES_DIRECTORY = 'content-images';
+
+/** Absolute URL of the default experience cover, resolved against the API origin. */
+export function defaultExperienceCoverUrl(): string {
+  return `${APP_CONFIG.apiBaseUrl}${DEFAULT_EXPERIENCE_COVER_PATH}`;
+}
 
 /**
  * Local filename for a remote content image.
