@@ -1,18 +1,19 @@
 import { useDownloadManagerStore } from '@/store/download-manager-store';
 
 // Mock expo-file-system/legacy for the static import in the store
-const mockDownloadAsync = jest.fn(() => Promise.resolve({ uri: '/mock/path/audio.mp3' }));
-const mockCreateDownloadResumable = jest.fn(() => ({
-  downloadAsync: mockDownloadAsync,
-}));
-
 jest.mock('expo-file-system/legacy', () => ({
   documentDirectory: '/mock-documents/',
-  createDownloadResumable: mockCreateDownloadResumable,
+  createDownloadResumable: jest.fn(() => ({
+    downloadAsync: jest.fn(() => Promise.resolve({ uri: '/mock/path/audio.mp3' })),
+  })),
   getInfoAsync: jest.fn(() => Promise.resolve({ exists: false })),
   makeDirectoryAsync: jest.fn(() => Promise.resolve()),
   deleteAsync: jest.fn(() => Promise.resolve()),
 }));
+
+const mockCreateDownloadResumable = (
+  jest.requireMock('expo-file-system/legacy') as { createDownloadResumable: jest.Mock }
+).createDownloadResumable;
 
 describe('DownloadManagerStore', () => {
   beforeEach(() => {
@@ -122,6 +123,32 @@ describe('DownloadManagerStore', () => {
     const state = useDownloadManagerStore.getState();
     expect(state.activeCount).toBe(0);
     expect(state.downloads['track-1'].status).toBe('idle');
+  });
+
+  it('cancel stops an in-flight native download from completing later', async () => {
+    let resolveDownload!: (value: { uri: string }) => void;
+    const cancelAsync = jest.fn(() => Promise.resolve());
+    mockCreateDownloadResumable.mockImplementationOnce(() => ({
+      downloadAsync: () =>
+        new Promise<{ uri: string }>((resolve) => {
+          resolveDownload = resolve;
+        }),
+      cancelAsync,
+    }));
+
+    useDownloadManagerStore.getState().enqueue('track-1', 'url-1', 'Track 1');
+    await new Promise((r) => setTimeout(r, 50));
+    expect(mockCreateDownloadResumable).toHaveBeenCalled();
+
+    useDownloadManagerStore.getState().cancel('track-1');
+    expect(cancelAsync).toHaveBeenCalled();
+
+    resolveDownload({ uri: '/mock/path/audio.mp3' });
+    await new Promise((r) => setTimeout(r, 0));
+
+    const state = useDownloadManagerStore.getState();
+    expect(state.downloads['track-1'].status).toBe('idle');
+    expect(state.activeCount).toBe(0);
   });
 
   it('does not re-enqueue or start download if status is downloading or completed', () => {
@@ -258,6 +285,40 @@ describe('DownloadManagerStore', () => {
       // Fetch was invoked because the cache had no entry
       const [[, options]] = (globalThis.fetch as jest.Mock).mock.calls;
       expect(options.headers.get('X-Device-Id')).toBeTruthy();
+    });
+
+    it('cancel aborts an in-flight web fetch without caching or completing', async () => {
+      const mockCache = {
+        match: jest.fn().mockResolvedValue(undefined),
+        put: jest.fn().mockResolvedValue(undefined),
+      };
+      (globalThis as Record<string, unknown>).caches = {
+        open: jest.fn().mockResolvedValue(mockCache),
+      };
+
+      let capturedSignal: AbortSignal | undefined;
+      globalThis.fetch = jest.fn((_input: unknown, init?: RequestInit) => {
+        capturedSignal = init?.signal ?? undefined;
+        return new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new Error('Aborted')));
+        });
+      }) as unknown as typeof fetch;
+
+      useDownloadManagerStore
+        .getState()
+        .enqueue('abort-track', 'https://remote.com/audio.mp3', 'Abort Track');
+      for (let i = 0; i < 20 && !capturedSignal; i += 1) {
+        await new Promise((r) => setTimeout(r, 0));
+      }
+
+      useDownloadManagerStore.getState().cancel('abort-track');
+      await new Promise((r) => setTimeout(r, 0));
+
+      expect(capturedSignal?.aborted).toBe(true);
+      expect(mockCache.put).not.toHaveBeenCalled();
+      const state = useDownloadManagerStore.getState();
+      expect(state.downloads['abort-track'].status).toBe('idle');
+      expect(state.activeCount).toBe(0);
     });
 
     it('falls back to network when Cache API open throws', async () => {

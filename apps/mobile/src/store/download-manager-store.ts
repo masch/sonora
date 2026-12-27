@@ -84,10 +84,20 @@ function revokeWebObjectUrl(trackId: string): void {
   }
 }
 
+interface ActiveDownload {
+  cancel: () => void;
+}
+
+// In-flight downloads by track id. A cancelled entry stays in the map until its
+// promise settles, so a late completion or failure can recognise itself as stale
+// and leave the cancelled entry untouched.
+const activeDownloads = new Map<string, ActiveDownload>();
+
 async function performFileDownload(
   trackId: string,
   url: string,
   onProgress: (progress: number) => void,
+  onCancelable: (cancel: () => void) => void,
 ): Promise<{ localUri: string }> {
   const parentDir = `${FileSystem.documentDirectory}tracks/${trackId}/`;
   const targetUri = `${parentDir}audio.mp3`;
@@ -98,7 +108,7 @@ async function performFileDownload(
   const deviceId = await getDeviceId();
 
   // Perform download
-  const result = await FileSystem.createDownloadResumable(
+  const resumable = FileSystem.createDownloadResumable(
     url,
     targetUri,
     {
@@ -109,7 +119,11 @@ async function performFileDownload(
         (downloadProgress.totalBytesWritten / downloadProgress.totalBytesExpectedToWrite) * 100;
       onProgress(Math.floor(pct));
     },
-  ).downloadAsync();
+  );
+  onCancelable(() => {
+    void resumable.cancelAsync?.().catch(() => {});
+  });
+  const result = await resumable.downloadAsync();
 
   if (!result || !result.uri) {
     throw new DownloadError('errors.downloadWriteFailed');
@@ -140,6 +154,7 @@ async function performWebDownload(
   trackId: string,
   url: string,
   onProgress: (progress: number) => void,
+  signal?: AbortSignal,
 ): Promise<{ localUri: string }> {
   // Check Cache Storage first — avoids a network round-trip for already-downloaded tracks.
   // This is the primary guard against offline failures: after a page refresh the Zustand
@@ -162,7 +177,7 @@ async function performWebDownload(
     }
   }
 
-  const response = await ApiClient.fetchWithDeviceId(url);
+  const response = await ApiClient.fetchWithDeviceId(url, signal ? { signal } : undefined);
   if (!response.ok) {
     throw new DownloadError('errors.fetchFailed', { status: String(response.status) });
   }
@@ -189,6 +204,8 @@ async function performWebDownload(
     const { done, value } = await reader.read();
     if (done) break;
 
+    if (signal?.aborted) throw new Error('download cancelled');
+
     chunks.push(value);
     receivedLength += value.length;
 
@@ -197,6 +214,8 @@ async function performWebDownload(
       onProgress(Math.min(99, Math.floor(pct))); // Hold at 99% until completed
     }
   }
+
+  if (signal?.aborted) throw new Error('download cancelled');
 
   const blob = new Blob(chunks as BlobPart[], { type: 'audio/mpeg' });
   const localUri = URL.createObjectURL(blob);
@@ -219,17 +238,39 @@ async function performWebDownload(
 
 async function performDownload(trackId: string, url: string, title: string) {
   const isWeb = Platform.OS === 'web';
-  const downloadFn = isWeb ? performWebDownload : performFileDownload;
 
   AnalyticsService.trackEvent('audio_download_started', { track_id: trackId, url, title });
 
-  try {
-    const { localUri } = await downloadFn(trackId, url, (progress) => {
-      useDownloadManagerStore.getState()._updateProgress(trackId, progress);
-    });
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  let cancelled = false;
+  let cancelNative: (() => void) | null = null;
+  const handle: ActiveDownload = {
+    cancel: () => {
+      cancelled = true;
+      controller?.abort();
+      cancelNative?.();
+    },
+  };
+  activeDownloads.set(trackId, handle);
+  const isCurrent = () =>
+    !cancelled &&
+    activeDownloads.get(trackId) === handle &&
+    useDownloadManagerStore.getState().downloads[trackId]?.status === 'downloading';
+  const onProgress = (progress: number) => {
+    if (isCurrent()) useDownloadManagerStore.getState()._updateProgress(trackId, progress);
+  };
 
+  try {
+    const { localUri } = isWeb
+      ? await performWebDownload(trackId, url, onProgress, controller?.signal)
+      : await performFileDownload(trackId, url, onProgress, (cancel) => {
+          cancelNative = cancel;
+        });
+
+    if (!isCurrent()) return;
     useDownloadManagerStore.getState()._completeDownload(trackId, localUri);
   } catch (err: unknown) {
+    if (!isCurrent()) return;
     const raw = err instanceof Error ? err.message : String(err);
     logger.error('Download failed for', trackId, raw);
     useDownloadManagerStore
@@ -240,6 +281,8 @@ async function performDownload(trackId: string, url: string, title: string) {
           ? { key: err.key, params: err.params }
           : { key: 'errors.downloadFailed' },
       );
+  } finally {
+    if (activeDownloads.get(trackId) === handle) activeDownloads.delete(trackId);
   }
 }
 
@@ -329,6 +372,8 @@ export const useDownloadManagerStore = create<DownloadManagerStore>((set, get) =
   cancel: (trackId: string) => {
     const entry = get().downloads[trackId];
     if (!entry) return;
+
+    activeDownloads.get(trackId)?.cancel();
 
     // A completed entry's blob URL is no longer the active playback source.
     if (entry.status === 'completed') {
