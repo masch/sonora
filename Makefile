@@ -899,6 +899,63 @@ api-upload-map-assets-production: ## Upload self-hosted map glyphs + sprite to t
 	done; \
 	echo "Uploaded the glyphs and the sprite to the production public bucket"
 
+# ── Content images: experience covers + theme backgrounds (public bucket) ────
+# The directory mirrors the bucket key layout exactly: experiences/covers/<name>.jpg
+# and themes/<name>.jpg. Filenames are stable and descriptive, so replacing an image is
+# overwriting the same key; objects are uploaded with `must-revalidate` so clients pick
+# up the new ETag on the next request instead of caching the old bytes for a year.
+CONTENT_IMAGES_DIR ?= ./assets/content-images
+
+.PHONY: api-upload-content-images-staging
+api-upload-content-images-staging: ## Upload experience covers + theme backgrounds to the staging public bucket. Usage: make api-upload-content-images-staging [CONTENT_IMAGES_DIR=./assets/content-images]
+	@set -eu; \
+	IMAGES="$(abspath $(CONTENT_IMAGES_DIR))"; \
+	if [ ! -d "$$IMAGES" ]; then \
+		echo "Error: content images directory not found: $$IMAGES"; \
+		exit 1; \
+	fi; \
+	if [ -z "$$(find "$$IMAGES" -type f | head -n 1)" ]; then \
+		echo "Error: no files under $$IMAGES — nothing to upload."; \
+		exit 1; \
+	fi; \
+	echo "Uploading to the staging public bucket (sonora-staging-public-audio):"; \
+	(cd "$$IMAGES" && find . -type f | sed 's|^\./||' | sort) | while IFS= read -r FILE; do \
+		case "$$FILE" in \
+			*.jpg|*.jpeg) TYPE=image/jpeg ;; \
+			*.png) TYPE=image/png ;; \
+			*.webp) TYPE=image/webp ;; \
+			*) echo "Error: no content type for $$FILE (only .jpg, .jpeg, .png and .webp are content images)"; exit 1 ;; \
+		esac; \
+		echo "  $$TYPE  $$FILE"; \
+		(cd $(API_DIR) && bunx wrangler r2 object put "sonora-staging-public-audio/$$FILE" --file="$$IMAGES/$$FILE" --content-type="$$TYPE" --cache-control="public, max-age=0, must-revalidate" --config wrangler.staging.toml --remote); \
+	done; \
+	echo "Uploaded the content images to the staging public bucket"
+
+.PHONY: api-upload-content-images-production
+api-upload-content-images-production: ## Upload experience covers + theme backgrounds to the production public bucket. Usage: make api-upload-content-images-production [CONTENT_IMAGES_DIR=./assets/content-images]
+	@set -eu; \
+	IMAGES="$(abspath $(CONTENT_IMAGES_DIR))"; \
+	if [ ! -d "$$IMAGES" ]; then \
+		echo "Error: content images directory not found: $$IMAGES"; \
+		exit 1; \
+	fi; \
+	if [ -z "$$(find "$$IMAGES" -type f | head -n 1)" ]; then \
+		echo "Error: no files under $$IMAGES — nothing to upload."; \
+		exit 1; \
+	fi; \
+	echo "Uploading to the production public bucket (sonora-production-public-audio):"; \
+	(cd "$$IMAGES" && find . -type f | sed 's|^\./||' | sort) | while IFS= read -r FILE; do \
+		case "$$FILE" in \
+			*.jpg|*.jpeg) TYPE=image/jpeg ;; \
+			*.png) TYPE=image/png ;; \
+			*.webp) TYPE=image/webp ;; \
+			*) echo "Error: no content type for $$FILE (only .jpg, .jpeg, .png and .webp are content images)"; exit 1 ;; \
+		esac; \
+		echo "  $$TYPE  $$FILE"; \
+		(cd $(API_DIR) && bunx wrangler r2 object put "sonora-production-public-audio/$$FILE" --file="$$IMAGES/$$FILE" --content-type="$$TYPE" --cache-control="public, max-age=0, must-revalidate" --config wrangler.toml --remote); \
+	done; \
+	echo "Uploaded the content images to the production public bucket"
+
 # ── Self-hosted map assets: fetch + verify ──────
 # The style publishes our own glyphs and sprite paths, so the bucket has to hold the
 # files behind them: the font ranges of every stack the style names and the three

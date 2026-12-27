@@ -317,6 +317,72 @@ describe('GET /media/public/:key', () => {
     expect(res.headers.get('etag')).toBe('"archive-etag"');
   });
 
+  it('answers 304 with no body and keeps ETag/cache-control when If-None-Match matches the stored etag', async () => {
+    const key = 'experiences/covers/trips-deriva-centro-cover.jpg';
+    const { bucket } = publicBucket({
+      [key]: {
+        bytes: new Uint8Array([0xff, 0xd8, 0xff]),
+        contentType: 'image/jpeg',
+        cacheControl: 'public, max-age=0, must-revalidate',
+        etag: '"cover-etag"',
+      },
+    });
+
+    const res = await app.fetch(
+      new Request(`${PRODUCTION_ORIGIN}/media/public/${key}`, {
+        headers: { 'If-None-Match': '"cover-etag"' },
+      }),
+      { PUBLIC_BUCKET: bucket } as never,
+    );
+
+    expect(res.status).toBe(304);
+    expect(await res.text()).toBe('');
+    expect(res.headers.get('etag')).toBe('"cover-etag"');
+    expect(res.headers.get('cache-control')).toBe('public, max-age=0, must-revalidate');
+  });
+
+  it('answers 304 when If-None-Match is *', async () => {
+    const key = 'experiences/covers/trips-deriva-centro-cover.jpg';
+    const { bucket } = publicBucket({
+      [key]: {
+        bytes: new Uint8Array([0xff, 0xd8, 0xff]),
+        contentType: 'image/jpeg',
+        cacheControl: 'public, max-age=0, must-revalidate',
+        etag: '"cover-etag"',
+      },
+    });
+
+    const res = await app.fetch(
+      new Request(`${PRODUCTION_ORIGIN}/media/public/${key}`, {
+        headers: { 'If-None-Match': '*' },
+      }),
+      { PUBLIC_BUCKET: bucket } as never,
+    );
+
+    expect(res.status).toBe(304);
+    expect(await res.text()).toBe('');
+    expect(res.headers.get('etag')).toBe('"cover-etag"');
+    expect(res.headers.get('cache-control')).toBe('public, max-age=0, must-revalidate');
+  });
+
+  it('serves the object when If-None-Match does not match', async () => {
+    const key = 'experiences/covers/trips-deriva-centro-cover.jpg';
+    const bytes = new Uint8Array([0xff, 0xd8, 0xff]);
+    const { bucket } = publicBucket({
+      [key]: { bytes, contentType: 'image/jpeg', etag: '"cover-etag"' },
+    });
+
+    const res = await app.fetch(
+      new Request(`${PRODUCTION_ORIGIN}/media/public/${key}`, {
+        headers: { 'If-None-Match': '"other-etag"' },
+      }),
+      { PUBLIC_BUCKET: bucket } as never,
+    );
+
+    expect(res.status).toBe(200);
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(bytes);
+  });
+
   it('streams a style document of another version untouched', async () => {
     // Only the version in play is rewritten: an older published style stays the
     // bytes its author uploaded, so a rollback is a variable and not a rewrite.

@@ -16,33 +16,13 @@ export const FEEDBACK_NO_EXPERIENCE_ID = '00000000-0000-0000-0000-000000000000' 
 /** Deprecated alias kept until the messages screen chore lands. */
 export const INSTRUCTIONS_EXPERIENCE_ID = FEEDBACK_NO_EXPERIENCE_ID;
 
-export const TRACK_IMAGE_KEYS = [
-  'trips-deriva-centro-cover',
-  'tracks-texto-maga-cover',
-  'tracks-pajaros-chiricotes-cover',
-  'tracks-sr-copla-raiz-cover',
-  'tracks-sr-conexion-y-charla-de-living-cover',
-  'tracks-sr-deja-que-tu-cuerpo-cover',
-  'tracks-sr-recuerdos-de-lavanda-y-samba-para-la-sanacion-cover',
-  'tracks-sr-ser-un-jardin-y-guitarreada-cover',
-  'tracks-umepay-archivos-enraizar-cover',
-  'tracks-umepay-archivos-columna-invisible-cover',
-  'tracks-umepay-archivos-cuerpo-carpa-si-cover',
-  'tracks-umepay-archivos-escuelita-cover',
-  'tracks-umepay-archivos-tierra-disponible-cover',
-  'tracks-umepay-archivos-futbol-y-negocios-en-el-mundo-espiritual-cover',
-  'tracks-umepay-archivos-encuentro-con-el-chaman-cover',
-  'tracks-umepay-archivos-el-principio-cover',
-  'tracks-umepay-archivos-rio-comedor-cover',
-  'tracks-umepay-archivos-hacer-algo-de-verdad-cover',
-] as const;
-export type TrackImageKey = (typeof TRACK_IMAGE_KEYS)[number];
-
 export interface Theme {
   key: string;
   labelKey: string;
   order: number;
   applicableFormat?: ExperienceFormat | null;
+  /** Remote background image URL for themes that draw their own; absent otherwise. */
+  backgroundImageUrl?: string | null;
 }
 
 export interface Waypoint {
@@ -73,7 +53,8 @@ export interface BaseExperience {
   free: boolean;
   price?: number | null;
   currency?: string;
-  imageKey: TrackImageKey;
+  /** Remote cover image URL (from the public media bucket). */
+  imageUrl: string;
   geofenceBypassable?: boolean;
   geoMode: GeoMode;
   radiusMeters: number | null;

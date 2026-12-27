@@ -67,6 +67,18 @@ function artifactCacheControl(env: Env | undefined, stored?: string): string {
   return REVALIDATE_CACHE;
 }
 
+/**
+ * Whether an `If-None-Match` header names the stored etag (or `*`), asking the
+ * cache to keep what it already holds. The header may list several tags.
+ */
+function ifNoneMatchMatches(header: string | undefined, etag: string): boolean {
+  if (!header) return false;
+  return header
+    .split(',')
+    .map((candidate) => candidate.trim())
+    .some((candidate) => candidate === '*' || candidate === etag);
+}
+
 const PMTILES_SCHEME = 'pmtiles://';
 
 /**
@@ -210,6 +222,10 @@ mediaRouter.get('/public/:key{.+}', publicBucketGuard(), async (c) => {
       etag: object.httpEtag,
       'cache-control': artifactCacheControl(c.env, object.httpMetadata?.cacheControl),
     };
+
+    if (ifNoneMatchMatches(c.req.header('if-none-match'), object.httpEtag)) {
+      return new Response(null, { status: 304, headers });
+    }
 
     // Only the version in play is a style document: an older published style
     // stays the bytes its author uploaded, so rolling back is a variable and not

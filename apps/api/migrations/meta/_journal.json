@@ -162,6 +162,13 @@
       "when": 1797286953922,
       "tag": "0022_experience_order",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798404064955,
+      "tag": "0023_content_image_urls",
+      "breakpoints": true
     }
   ]
 }

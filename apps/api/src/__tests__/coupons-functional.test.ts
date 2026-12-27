@@ -42,6 +42,7 @@ describe('Viaje Grupal — End-to-End Functional Test Suite', () => {
             free: false,
             audioUrl: 'paid-audio-track.mp3',
             published: true,
+            imageUrl: '/media/public/experiences/covers/trips-deriva-centro-cover.jpg',
           },
         ];
       }
