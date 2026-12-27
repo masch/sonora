@@ -74,6 +74,28 @@ describe('ContentImage', () => {
     expect(mockGetCachedContentImageUri).toHaveBeenCalledWith(defaultCoverUrl);
   });
 
+  it('shows a loading indicator until the image finishes loading', async () => {
+    await render(<ContentImage imageUrl={remoteUrl} testID="cover" />);
+    expect(screen.getByTestId('content-image-loading')).toBeTruthy();
+
+    await act(async () => {
+      screen.getByTestId('cover').props.onLoad?.({ source: { uri: remoteUrl } });
+    });
+
+    expect(screen.queryByTestId('content-image-loading')).toBeNull();
+  });
+
+  it('hides the loading indicator when the image fails and falls back', async () => {
+    await render(<ContentImage imageUrl={remoteUrl} testID="cover" />);
+    expect(screen.getByTestId('content-image-loading')).toBeTruthy();
+
+    await act(async () => {
+      screen.getByTestId('cover').props.onError?.({ error: '404' });
+    });
+
+    expect(screen.queryByTestId('content-image-loading')).toBeNull();
+  });
+
   it('falls back to the default cover when the remote image fails to load', async () => {
     await render(<ContentImage imageUrl={remoteUrl} testID="cover" />);
     await waitFor(() => {
