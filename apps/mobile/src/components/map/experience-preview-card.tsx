@@ -2,11 +2,11 @@ import { useRouter } from 'expo-router';
 
 import { worldDurationLabel, worldPriceLabel } from '@sonora/shared';
 
-import { TRACK_IMAGES, DEFAULT_TRACK_IMAGE } from '@/constants/images';
+import { ContentImage } from '@/components/content-image';
 import { ROUTES } from '@/constants/routes';
 import type { PlayableExperience } from '@/data/experiences';
 import { useAppTranslation, type TranslationKeys } from '@/hooks/use-translation';
-import { TwImage, TwView } from '@/tw';
+import { TwView } from '@/tw';
 
 import { ThemedText } from '@/components/themed-text';
 import { BottomModal } from '@/components/ui/bottom-modal';
@@ -38,8 +38,8 @@ export interface ExperiencePreviewCardProps {
  *
  * The badges are the map's own label helpers, so the card and the point never
  * disagree about how long an experience is or what it costs. A price is formatted
- * from minor units, and the cover comes from the bundled set the lists already
- * load, so opening this card costs no request.
+ * from minor units, and the cover is the experience's remote content image,
+ * rendered from the offline cache when it has been downloaded.
  */
 export default function ExperiencePreviewCard({
   experience,
@@ -68,9 +68,9 @@ export default function ExperiencePreviewCard({
     >
       {experience && (
         <TwView testID="experience-preview-card" className="gap-4">
-          <TwImage
+          <ContentImage
             testID="experience-preview-image"
-            source={TRACK_IMAGES[experience.imageKey] ?? DEFAULT_TRACK_IMAGE}
+            imageUrl={experience.imageUrl}
             className="w-full h-40 rounded-xl"
             contentFit="cover"
             alt={experience.title}

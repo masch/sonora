@@ -28,9 +28,8 @@ import { useRefreshExperienceOnPurchase } from '@/hooks/use-refresh-experience-o
 import { useGeofencePlaybackGuard } from '@/hooks/use-geofence-playback-guard';
 import { PaymentClient } from '@/services/payment-client';
 import { getUserEmail } from '@/storage/app-storage';
+import { ContentImage } from '@/components/content-image';
 import { TwView } from '@/tw';
-import { TwImage } from '@/tw/image';
-import { DEFAULT_TRACK_IMAGE, TRACK_IMAGES } from '@/constants/images';
 
 interface TrackDetailViewProps {
   track: PlayableExperience;
@@ -120,7 +119,7 @@ export default function TrackDetailView({
 
   useRefreshExperienceOnPurchase(purchaseState.status, !!track.audioUrl, onPurchased);
 
-  const download = useTrackDownload(track.id, track.audioUrl, track.title);
+  const download = useTrackDownload(track.id, track.audioUrl, track.title, track.imageUrl);
   const player = useImmersionPlayer(download.localAudioUri, {
     title: track.title,
     id: track.id,
@@ -167,7 +166,6 @@ export default function TrackDetailView({
     audioRemoteUrl: track.audioUrl,
     category: track.themeKey as TranslationKeys,
     subLabel: track.description,
-    imageKey: track.imageKey as keyof typeof TRACK_IMAGES,
   };
 
   const feedbackTrigger = useFeedbackTrigger(mappedTrackForFeedback, {
@@ -186,7 +184,6 @@ export default function TrackDetailView({
   const handlePlay = () => guardAction(() => player.play());
   const handleDownload = () => guardAction(handlePlayAndDownload);
 
-  const trackImage = TRACK_IMAGES[track.imageKey] || DEFAULT_TRACK_IMAGE;
   const showFeedbackForm =
     feedbackTrigger.showFeedback || showManualFeedback || feedback.feedbackStatus !== undefined;
   const cardBg = colors.homeExploreTracksBg + 'CC';
@@ -196,7 +193,12 @@ export default function TrackDetailView({
       <TwView className="flex-1 bg-transparent">
         {/* Cover Image */}
         <TwView className="relative w-full h-80 overflow-hidden bg-zinc-200">
-          <TwImage source={trackImage} className="w-full h-full" contentFit="cover" alt="" />
+          <ContentImage
+            imageUrl={track.imageUrl}
+            className="w-full h-full"
+            contentFit="cover"
+            alt=""
+          />
         </TwView>
 
         {/* Main Content Area */}

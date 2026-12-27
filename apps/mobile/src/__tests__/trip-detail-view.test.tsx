@@ -197,7 +197,7 @@ const tripTrack: TripExperience = {
   free: false,
   price: 15000,
   currency: 'ARS',
-  imageKey: 'trips-deriva-centro-cover',
+  imageUrl: 'https://api.example/media/public/experiences/covers/trips-deriva-centro-cover.jpg',
   format: 'trip',
   audioUrl: 'https://example.com/audio.mp3',
   geoMode: 'formatDefaultRadius',

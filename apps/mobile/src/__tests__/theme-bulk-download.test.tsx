@@ -45,6 +45,11 @@ jest.mock('expo-symbols', () => ({
   SymbolView: 'SymbolView',
 }));
 
+const mockCacheContentImage = jest.fn();
+jest.mock('@/services/content-images', () => ({
+  cacheContentImage: (...args: unknown[]) => mockCacheContentImage(...args),
+}));
+
 jest.mock('@/services/theme-downloads', () => ({
   isBulkDownloadTheme: (key?: string | null) => key === 'somos-raices' || key === 'umepay-archivos',
   isTrackStoredOnDevice: jest.fn(),
@@ -106,6 +111,7 @@ const farCoords = { latitude: -34.6037, longitude: -58.3816 };
 describe('ThemeBulkDownload', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockCacheContentImage.mockResolvedValue(undefined);
     storeModule.__downloadState.downloads = {};
     service.isTrackStoredOnDevice.mockResolvedValue(false);
     service.fetchTrackSizeBytes.mockResolvedValue(1_500_000);
@@ -223,6 +229,69 @@ describe('ThemeBulkDownload', () => {
     await waitFor(() => {
       expect(screen.queryByTestId('theme-download-prompt')).toBeNull();
     });
+  });
+
+  it('passes each track cover imageUrl when enqueuing downloads', async () => {
+    const withCovers = tracks.map((track, index) => ({
+      ...track,
+      imageUrl: `https://api.example/media/public/experiences/covers/cover-${index + 1}.jpg`,
+    }));
+
+    await render(<ThemeBulkDownload themeKey="umepay-archivos" tracks={withCovers} />);
+    await screen.findByTestId('theme-download-prompt');
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('theme-download-accept'));
+    });
+
+    expect(storeModule.__downloadState.enqueue).toHaveBeenCalledWith(
+      'track-1',
+      'https://example.com/audio-1.mp3',
+      'Enraizar',
+      'https://api.example/media/public/experiences/covers/cover-1.jpg',
+    );
+    expect(storeModule.__downloadState.enqueue).toHaveBeenCalledWith(
+      'track-2',
+      'https://example.com/audio-2.mp3',
+      'Escuelita',
+      'https://api.example/media/public/experiences/covers/cover-2.jpg',
+    );
+  });
+
+  it('caches the theme background image when the download is accepted', async () => {
+    const backgroundUrl = 'https://api.example/media/public/themes/somos-raices-background.jpg';
+
+    await render(
+      <ThemeBulkDownload
+        themeKey="somos-raices"
+        tracks={tracks}
+        themeBackgroundUrl={backgroundUrl}
+      />,
+    );
+    await screen.findByTestId('theme-download-prompt');
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('theme-download-accept'));
+    });
+
+    expect(mockCacheContentImage).toHaveBeenCalledWith(backgroundUrl);
+  });
+
+  it('keeps the audio download going when caching the theme background fails', async () => {
+    const backgroundUrl = 'https://api.example/media/public/themes/somos-raices-background.jpg';
+    mockCacheContentImage.mockRejectedValueOnce(new Error('background download failed'));
+
+    await render(
+      <ThemeBulkDownload
+        themeKey="somos-raices"
+        tracks={tracks}
+        themeBackgroundUrl={backgroundUrl}
+      />,
+    );
+    await screen.findByTestId('theme-download-prompt');
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('theme-download-accept'));
+    });
+
+    expect(storeModule.__downloadState.enqueue).toHaveBeenCalledTimes(2);
   });
 
   it('does not ask to download when the missing tracks are outside the geofence', async () => {

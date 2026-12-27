@@ -9,6 +9,16 @@ jest.mock('expo-file-system/legacy', () => ({
   getInfoAsync: jest.fn(() => Promise.resolve({ exists: false })),
   makeDirectoryAsync: jest.fn(() => Promise.resolve()),
   deleteAsync: jest.fn(() => Promise.resolve()),
+  downloadAsync: jest.fn(() =>
+    Promise.resolve({
+      uri: '/mock-documents/content-images/cover.jpg',
+      status: 200,
+      headers: { etag: '"img-etag-1"' },
+      mimeType: 'image/jpeg',
+    }),
+  ),
+  writeAsStringAsync: jest.fn(() => Promise.resolve()),
+  readAsStringAsync: jest.fn(() => Promise.resolve('{}')),
 }));
 
 const mockCreateDownloadResumable = (
@@ -21,6 +31,7 @@ describe('DownloadManagerStore', () => {
       downloads: {},
       queue: [],
       activeCount: 0,
+      cacheVersion: 0,
     });
     jest.clearAllMocks();
   });
@@ -239,6 +250,89 @@ describe('DownloadManagerStore', () => {
     const state = useDownloadManagerStore.getState();
     expect(state.downloads['track-cancel-startup'].status).toBe('idle');
     expect(state.activeCount).toBe(0);
+  });
+
+  describe('content image caching', () => {
+    const coverUrl =
+      'https://api.example/media/public/experiences/covers/trips-deriva-centro-cover.jpg';
+
+    it('caches the experience cover after the audio succeeds on native', async () => {
+      const legacy = jest.requireMock('expo-file-system/legacy') as {
+        getInfoAsync: jest.Mock;
+        makeDirectoryAsync: jest.Mock;
+        downloadAsync: jest.Mock;
+        writeAsStringAsync: jest.Mock;
+      };
+      legacy.getInfoAsync.mockImplementation((path: string) => {
+        if (path === '/mock-documents/experiences/track-cover/audio.mp3') {
+          return Promise.resolve({ exists: false });
+        }
+        if (path === '/mock-documents/content-images/trips-deriva-centro-cover.jpg') {
+          return Promise.resolve({ exists: false });
+        }
+        if (path === '/mock-documents/experiences/track-cover/metadata.json') {
+          return Promise.resolve({ exists: false });
+        }
+        return Promise.resolve({ exists: false });
+      });
+
+      useDownloadManagerStore
+        .getState()
+        .enqueue('track-cover', 'https://example.com/audio.mp3', 'Cover Track', coverUrl);
+
+      for (
+        let i = 0;
+        i < 60 &&
+        useDownloadManagerStore.getState().downloads['track-cover']?.status !== 'completed';
+        i += 1
+      ) {
+        await new Promise((r) => setTimeout(r, 0));
+      }
+
+      const state = useDownloadManagerStore.getState();
+      expect(state.downloads['track-cover'].status).toBe('completed');
+      expect(state.cacheVersion).toBe(1);
+      expect(legacy.makeDirectoryAsync).toHaveBeenCalledWith('/mock-documents/content-images/', {
+        intermediates: true,
+      });
+      expect(legacy.downloadAsync).toHaveBeenCalledWith(
+        coverUrl,
+        '/mock-documents/content-images/trips-deriva-centro-cover.jpg',
+      );
+      const metadataCall = legacy.writeAsStringAsync.mock.calls.find(([uri]) =>
+        String(uri).endsWith('/metadata.json'),
+      );
+      expect(metadataCall).toBeDefined();
+      expect(JSON.parse(metadataCall![1] as string)).toMatchObject({
+        url: 'https://example.com/audio.mp3',
+        imageUrl: coverUrl,
+      });
+    });
+
+    it('logs an image failure without failing the audio download', async () => {
+      const legacy = jest.requireMock('expo-file-system/legacy') as {
+        downloadAsync: jest.Mock;
+      };
+      legacy.downloadAsync.mockRejectedValueOnce(new Error('cover download failed'));
+
+      useDownloadManagerStore
+        .getState()
+        .enqueue('track-image-fail', 'https://example.com/audio.mp3', 'Image Fail', coverUrl);
+
+      for (
+        let i = 0;
+        i < 60 &&
+        useDownloadManagerStore.getState().downloads['track-image-fail']?.status !== 'completed';
+        i += 1
+      ) {
+        await new Promise((r) => setTimeout(r, 0));
+      }
+
+      const state = useDownloadManagerStore.getState();
+      expect(state.downloads['track-image-fail'].status).toBe('completed');
+      expect(state.downloads['track-image-fail'].localUri).toBe('/mock/path/audio.mp3');
+      expect(state.downloads['track-image-fail'].errorMsg).toBeNull();
+    });
   });
 
   describe('performWebDownload — Cache API pre-check (offline recovery)', () => {
@@ -508,6 +602,55 @@ describe('DownloadManagerStore', () => {
       expect(useDownloadManagerStore.getState().downloads['renewed-track'].localUri).toBe(
         'blob:second-url',
       );
+    });
+
+    it('caches the experience cover after the audio succeeds on web', async () => {
+      const coverUrl =
+        'https://api.example/media/public/experiences/covers/trips-deriva-centro-cover.jpg';
+      const audioCache = {
+        match: jest.fn().mockResolvedValue(undefined),
+        put: jest.fn().mockResolvedValue(undefined),
+      };
+      const imageCache = {
+        match: jest.fn().mockResolvedValue(undefined),
+        put: jest.fn().mockResolvedValue(undefined),
+      };
+      (globalThis as Record<string, unknown>).caches = {
+        open: jest.fn((name: string) =>
+          Promise.resolve(name === 'sonora-content-images-cache' ? imageCache : audioCache),
+        ),
+      };
+
+      const audioBlob = new Blob(['audio'], { type: 'audio/mpeg' });
+      const imageResponse = {
+        ok: true,
+        status: 200,
+        headers: new Headers({ etag: '"cover-etag"' }),
+      } as unknown as Response;
+      globalThis.fetch = jest.fn((input: unknown) => {
+        if (String(input) === coverUrl) return Promise.resolve(imageResponse);
+        return Promise.resolve({
+          ok: true,
+          headers: { get: jest.fn().mockReturnValue(null) },
+          body: null,
+          blob: jest.fn().mockResolvedValue(audioBlob),
+        } as unknown as Response);
+      }) as unknown as typeof fetch;
+
+      useDownloadManagerStore
+        .getState()
+        .enqueue('web-cover', 'https://remote.com/audio.mp3', 'Web Cover', coverUrl);
+
+      for (
+        let i = 0;
+        i < 60 && useDownloadManagerStore.getState().downloads['web-cover']?.status !== 'completed';
+        i += 1
+      ) {
+        await new Promise((r) => setTimeout(r, 0));
+      }
+
+      expect(useDownloadManagerStore.getState().downloads['web-cover'].status).toBe('completed');
+      expect(imageCache.put).toHaveBeenCalledWith(coverUrl, imageResponse);
     });
 
     it('falls back to network when Cache API open throws', async () => {

@@ -161,7 +161,8 @@ const track: TrackExperience = {
   longitude: -64.73809,
   free: true,
   price: null,
-  imageKey: 'tracks-pajaros-chiricotes-cover',
+  imageUrl:
+    'https://api.example/media/public/experiences/covers/tracks-pajaros-chiricotes-cover.jpg',
   format: 'track',
   audioUrl: null,
   geoMode: 'unrestricted',
@@ -180,7 +181,7 @@ const trip: TripExperience = {
   free: false,
   price: 15000,
   currency: 'ARS',
-  imageKey: 'trips-deriva-centro-cover',
+  imageUrl: 'https://api.example/media/public/experiences/covers/trips-deriva-centro-cover.jpg',
   format: 'trip',
   audioUrl: null,
   geoMode: 'formatDefaultRadius',

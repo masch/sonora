@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { TermsResponse } from '@sonora/shared';
 import { ThemedText } from '@/components/themed-text';
 import { ModalPrimitive } from '@/components/ui/modal-primitive';
-import { DEFAULT_TRACK_IMAGE, SONORA_TRACKS_BG } from '@/constants/images';
+import { SONORA_BANNER_BG, SONORA_TRACKS_BG } from '@/constants/images';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useAppTranslation } from '@/hooks/use-translation';
 import type { TermsBlockingError } from '@/hooks/use-terms-check';
@@ -124,12 +124,7 @@ export function TermsModal({
 
         {/* Top Cover Banner */}
         <TwView className="relative w-full h-32 sm:h-44 overflow-hidden bg-zinc-900">
-          <TwImage
-            source={DEFAULT_TRACK_IMAGE}
-            className="w-full h-full"
-            contentFit="cover"
-            alt=""
-          />
+          <TwImage source={SONORA_BANNER_BG} className="w-full h-full" contentFit="cover" alt="" />
           <TwView className="absolute inset-0 bg-black/20" />
         </TwView>
 

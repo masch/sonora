@@ -45,7 +45,12 @@ function ActiveExperienceSection({ experience }: { experience: PlayableExperienc
     latitude: experience.latitude,
     longitude: experience.longitude,
   });
-  const download = useTrackDownload(experience.slug, experience.audioUrl, experience.title);
+  const download = useTrackDownload(
+    experience.slug,
+    experience.audioUrl,
+    experience.title,
+    experience.imageUrl,
+  );
   const player = useImmersionPlayer(download.localAudioUri, { title: experience.title });
 
   return (

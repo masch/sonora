@@ -25,7 +25,7 @@ const mockExperiences = [
     durationSeconds: 240,
     latitude: -32.2115,
     longitude: -64.7385,
-    imageKey: 'tacuarita-azul',
+    imageUrl: 'https://api.example/media/public/experiences/covers/tacuarita-azul.jpg',
   },
   {
     id: '2a3b4c5d-6e7f-8a9b-0c1d-2e3f4a5b6c7d',
@@ -38,7 +38,7 @@ const mockExperiences = [
     durationSeconds: 420,
     latitude: -32.212,
     longitude: -64.739,
-    imageKey: 'el-arroyo',
+    imageUrl: 'https://api.example/media/public/experiences/covers/el-arroyo.jpg',
   },
   {
     id: '3a4b5c6d-7e8f-9a0b-1c2d-3e4f5a6b7c8d',
@@ -51,7 +51,7 @@ const mockExperiences = [
     durationSeconds: 203,
     latitude: -32.184417,
     longitude: -64.753306,
-    imageKey: 'tracks-sr-copla-raiz-cover',
+    imageUrl: 'https://api.example/media/public/experiences/covers/tracks-sr-copla-raiz-cover.jpg',
   },
   {
     id: '4a5b6c7d-8e9f-0a1b-2c3d-4e5f6a7b8c9d',
@@ -64,7 +64,8 @@ const mockExperiences = [
     durationSeconds: 303,
     latitude: -32.212187,
     longitude: -64.73614,
-    imageKey: 'tracks-pajaros-chiricotes-cover',
+    imageUrl:
+      'https://api.example/media/public/experiences/covers/tracks-pajaros-chiricotes-cover.jpg',
   },
 ];
 

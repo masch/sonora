@@ -16,7 +16,6 @@ describe('useFeedbackTrigger', () => {
         feedbackTrigger: 'audio_end',
         category: 'landscapes',
         subLabel: 'Test',
-        imageKey: 'trips-deriva-centro-cover',
       };
 
       // Start with audio playing (not finished)
@@ -47,7 +46,6 @@ describe('useFeedbackTrigger', () => {
         feedbackTrigger: 'audio_end',
         category: 'landscapes',
         subLabel: 'Test',
-        imageKey: 'trips-deriva-centro-cover',
       };
 
       const { result } = await renderHook(() =>
@@ -71,7 +69,6 @@ describe('useFeedbackTrigger', () => {
         feedbackTrigger: 'geofence',
         category: 'landscapes',
         subLabel: 'Test',
-        imageKey: 'trips-deriva-centro-cover',
       };
 
       // Simulate geofence arrival: was not near, now is near
@@ -101,7 +98,6 @@ describe('useFeedbackTrigger', () => {
         feedbackTrigger: 'geofence',
         category: 'landscapes',
         subLabel: 'Test',
-        imageKey: 'trips-deriva-centro-cover',
       };
 
       const { result } = await renderHook(() => useFeedbackTrigger(track, { isNearStart: false }));
@@ -123,7 +119,6 @@ describe('useFeedbackTrigger', () => {
         feedbackTrigger: 'manual',
         category: 'landscapes',
         subLabel: 'Test',
-        imageKey: 'trips-deriva-centro-cover',
       };
 
       const { result } = await renderHook(() => useFeedbackTrigger(track, {}));
@@ -145,7 +140,6 @@ describe('useFeedbackTrigger', () => {
         audioRemoteUrl: 'https://example.com/audio.mp3',
         category: 'landscapes',
         subLabel: 'Test',
-        imageKey: 'trips-deriva-centro-cover',
         // No feedbackTrigger
       };
 
@@ -168,7 +162,6 @@ describe('useFeedbackTrigger', () => {
         feedbackTrigger: 'audio_end',
         category: 'landscapes',
         subLabel: 'Test',
-        imageKey: 'trips-deriva-centro-cover',
       };
 
       // Start with audio playing, then finish to trigger
@@ -201,7 +194,6 @@ describe('useFeedbackTrigger', () => {
         feedbackTrigger: 'manual',
         category: 'landscapes',
         subLabel: 'Test',
-        imageKey: 'trips-deriva-centro-cover',
       };
 
       const { result } = await renderHook(() => useFeedbackTrigger(track, {}));

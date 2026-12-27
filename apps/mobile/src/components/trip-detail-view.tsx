@@ -31,9 +31,8 @@ import { useRefreshExperienceOnPurchase } from '@/hooks/use-refresh-experience-o
 import { useGeofencePlaybackGuard } from '@/hooks/use-geofence-playback-guard';
 import { PaymentClient } from '@/services/payment-client';
 import { getUserEmail } from '@/storage/app-storage';
+import { ContentImage } from '@/components/content-image';
 import { TwView } from '@/tw';
-import { TwImage } from '@/tw/image';
-import { DEFAULT_TRACK_IMAGE, TRACK_IMAGES } from '@/constants/images';
 
 interface TripDetailViewProps {
   track: TripExperience;
@@ -114,7 +113,7 @@ export default function TripDetailView({
     { format: 'trip', geoMode: track.geoMode, radiusMeters: track.radiusMeters },
   );
 
-  const download = useTrackDownload(track.id, track.audioUrl, track.title);
+  const download = useTrackDownload(track.id, track.audioUrl, track.title, track.imageUrl);
   // The experience's own coordinates decide the region, so the map draws the archive
   // of the place the walker is going to, not the one the server preloads.
   const { renderer: mapRenderer, source: mapSource } = useMapViewConfig({
@@ -173,7 +172,6 @@ export default function TripDetailView({
     audioRemoteUrl: track.audioUrl,
     category: track.themeKey as TranslationKeys,
     subLabel: track.description,
-    imageKey: track.imageKey as keyof typeof TRACK_IMAGES,
   };
 
   const feedbackTrigger = useFeedbackTrigger(mappedTrackForFeedback, {
@@ -192,7 +190,6 @@ export default function TripDetailView({
   const handlePlay = () => guardAction(() => player.play());
   const handleDownload = () => guardAction(handlePlayAndDownload);
 
-  const trackImage = TRACK_IMAGES[track.imageKey] || DEFAULT_TRACK_IMAGE;
   const showFeedbackForm =
     feedbackTrigger.showFeedback || showManualFeedback || feedback.feedbackStatus !== undefined;
   const cardBg = colors.homeExploreRoutesBg + 'CC';
@@ -202,8 +199,8 @@ export default function TripDetailView({
       <TwView className="flex-1 bg-transparent">
         {/* Top Banner */}
         <TwView className="relative w-full h-48 overflow-hidden items-center justify-center bg-zinc-950">
-          <TwImage
-            source={trackImage}
+          <ContentImage
+            imageUrl={track.imageUrl}
             className="absolute inset-0 w-full h-full"
             contentFit="cover"
             alt=""
