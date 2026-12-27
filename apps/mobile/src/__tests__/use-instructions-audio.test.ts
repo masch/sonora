@@ -61,7 +61,7 @@ describe('useInstructionsAudio', () => {
     setStore({ config: mockDefaultRemoteConfig, isLoading: false, error: null });
   });
 
-  it('returns null audioUrl and trackId when the format has no instructions node', async () => {
+  it('returns null audioUrl and experienceId when the format has no instructions node', async () => {
     const { result } = await renderHook(() => useInstructionsAudio('trip'));
 
     expect(result.current.instructions).toBeNull();

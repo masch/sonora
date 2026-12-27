@@ -189,7 +189,7 @@ describe('GlobalAudioPlayer', () => {
     mockPathname = '/poetics/5a9463ce-daba-4756-892e-4dd4cb862309';
     mockState.status = 'playing';
     mockState.currentUri =
-      'file:///var/mobile/tracks/5a9463ce-daba-4756-892e-4dd4cb862309/audio.mp3';
+      'file:///var/mobile/experiences/5a9463ce-daba-4756-892e-4dd4cb862309/audio.mp3';
 
     const { queryByTestId } = await render(<GlobalAudioPlayer />);
     expect(queryByTestId('global-audio-player')).toBeNull();
@@ -199,7 +199,7 @@ describe('GlobalAudioPlayer', () => {
     mockSegments = ['poetics', '[id]'];
     mockPathname = '/poetics/5a9463ce-daba-4756-892e-4dd4cb862309';
     mockState.status = 'playing';
-    mockState.currentUri = 'file:///var/mobile/tracks/different-track/audio.mp3';
+    mockState.currentUri = 'file:///var/mobile/experiences/different-track/audio.mp3';
 
     const { queryByTestId } = await render(<GlobalAudioPlayer />);
     expect(queryByTestId('global-audio-player')).not.toBeNull();
@@ -208,7 +208,7 @@ describe('GlobalAudioPlayer', () => {
   it('navigates to experience detail screen when title is pressed', async () => {
     mockState.status = 'playing';
     mockState.currentUri =
-      'file:///var/mobile/tracks/5a9463ce-daba-4756-892e-4dd4cb862309/audio.mp3';
+      'file:///var/mobile/experiences/5a9463ce-daba-4756-892e-4dd4cb862309/audio.mp3';
     mockState.currentMetadata = {
       id: '5a9463ce-daba-4756-892e-4dd4cb862309',
       title: 'Poesia del Rio',

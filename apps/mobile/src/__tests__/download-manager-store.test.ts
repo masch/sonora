@@ -1,18 +1,19 @@
 import { useDownloadManagerStore } from '@/store/download-manager-store';
 
 // Mock expo-file-system/legacy for the static import in the store
-const mockDownloadAsync = jest.fn(() => Promise.resolve({ uri: '/mock/path/audio.mp3' }));
-const mockCreateDownloadResumable = jest.fn(() => ({
-  downloadAsync: mockDownloadAsync,
-}));
-
 jest.mock('expo-file-system/legacy', () => ({
   documentDirectory: '/mock-documents/',
-  createDownloadResumable: mockCreateDownloadResumable,
+  createDownloadResumable: jest.fn(() => ({
+    downloadAsync: jest.fn(() => Promise.resolve({ uri: '/mock/path/audio.mp3' })),
+  })),
   getInfoAsync: jest.fn(() => Promise.resolve({ exists: false })),
   makeDirectoryAsync: jest.fn(() => Promise.resolve()),
   deleteAsync: jest.fn(() => Promise.resolve()),
 }));
+
+const mockCreateDownloadResumable = (
+  jest.requireMock('expo-file-system/legacy') as { createDownloadResumable: jest.Mock }
+).createDownloadResumable;
 
 describe('DownloadManagerStore', () => {
   beforeEach(() => {
@@ -47,7 +48,7 @@ describe('DownloadManagerStore', () => {
     expect(state.downloads['track-4'].status).toBe('queued');
     expect(state.downloads['track-4'].title).toBe('Track 4');
     expect(state.queue).toHaveLength(1);
-    expect(state.queue[0].trackId).toBe('track-4');
+    expect(state.queue[0].experienceId).toBe('track-4');
   });
 
   it('on completion, dequeues next FIFO', () => {
@@ -103,7 +104,7 @@ describe('DownloadManagerStore', () => {
     );
   });
 
-  it('getDownload returns entry for trackId', () => {
+  it('getDownload returns entry for experienceId', () => {
     useDownloadManagerStore.getState().enqueue('track-1', 'url-1', 'Track 1');
 
     const entry = useDownloadManagerStore.getState().getDownload('track-1');
@@ -122,6 +123,32 @@ describe('DownloadManagerStore', () => {
     const state = useDownloadManagerStore.getState();
     expect(state.activeCount).toBe(0);
     expect(state.downloads['track-1'].status).toBe('idle');
+  });
+
+  it('cancel stops an in-flight native download from completing later', async () => {
+    let resolveDownload!: (value: { uri: string }) => void;
+    const cancelAsync = jest.fn(() => Promise.resolve());
+    mockCreateDownloadResumable.mockImplementationOnce(() => ({
+      downloadAsync: () =>
+        new Promise<{ uri: string }>((resolve) => {
+          resolveDownload = resolve;
+        }),
+      cancelAsync,
+    }));
+
+    useDownloadManagerStore.getState().enqueue('track-1', 'url-1', 'Track 1');
+    await new Promise((r) => setTimeout(r, 50));
+    expect(mockCreateDownloadResumable).toHaveBeenCalled();
+
+    useDownloadManagerStore.getState().cancel('track-1');
+    expect(cancelAsync).toHaveBeenCalled();
+
+    resolveDownload({ uri: '/mock/path/audio.mp3' });
+    await new Promise((r) => setTimeout(r, 0));
+
+    const state = useDownloadManagerStore.getState();
+    expect(state.downloads['track-1'].status).toBe('idle');
+    expect(state.activeCount).toBe(0);
   });
 
   it('does not re-enqueue or start download if status is downloading or completed', () => {
@@ -185,23 +212,55 @@ describe('DownloadManagerStore', () => {
     expect(useDownloadManagerStore.getState().downloads['nonexistent']).toBeUndefined();
   });
 
+  it('does not start the native download when cancelled while preparing it', async () => {
+    const legacy = jest.requireMock('expo-file-system/legacy') as {
+      makeDirectoryAsync: jest.Mock;
+      createDownloadResumable: jest.Mock;
+    };
+    let resolveDir!: () => void;
+    legacy.makeDirectoryAsync.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveDir = resolve;
+        }),
+    );
+
+    useDownloadManagerStore.getState().enqueue('track-cancel-startup', 'url-x', 'Startup Track');
+    for (let i = 0; i < 20 && !resolveDir; i += 1) {
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    expect(resolveDir).toBeDefined();
+
+    useDownloadManagerStore.getState().cancel('track-cancel-startup');
+    resolveDir();
+    await new Promise((r) => setTimeout(r, 10));
+
+    expect(legacy.createDownloadResumable).not.toHaveBeenCalled();
+    const state = useDownloadManagerStore.getState();
+    expect(state.downloads['track-cancel-startup'].status).toBe('idle');
+    expect(state.activeCount).toBe(0);
+  });
+
   describe('performWebDownload — Cache API pre-check (offline recovery)', () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const Platform = require('react-native').Platform as { OS: string };
     const originalFetch = globalThis.fetch;
     const originalCaches = (globalThis as Record<string, unknown>).caches;
+    const originalRevokeObjectURL = globalThis.URL.revokeObjectURL;
 
     beforeEach(() => {
       // Run as web platform so performWebDownload is chosen
       Platform.OS = 'web';
       // URL.createObjectURL is not available in jsdom
       globalThis.URL.createObjectURL = jest.fn().mockReturnValue('blob:mock-url');
+      globalThis.URL.revokeObjectURL = jest.fn();
     });
 
     afterEach(() => {
       Platform.OS = 'ios';
       globalThis.fetch = originalFetch;
       (globalThis as Record<string, unknown>).caches = originalCaches;
+      globalThis.URL.revokeObjectURL = originalRevokeObjectURL;
     });
 
     it('resolves from Cache API without fetching network when track is already cached', async () => {
@@ -258,6 +317,197 @@ describe('DownloadManagerStore', () => {
       // Fetch was invoked because the cache had no entry
       const [[, options]] = (globalThis.fetch as jest.Mock).mock.calls;
       expect(options.headers.get('X-Device-Id')).toBeTruthy();
+    });
+
+    it('cancel aborts an in-flight web fetch without caching or completing', async () => {
+      const mockCache = {
+        match: jest.fn().mockResolvedValue(undefined),
+        put: jest.fn().mockResolvedValue(undefined),
+      };
+      (globalThis as Record<string, unknown>).caches = {
+        open: jest.fn().mockResolvedValue(mockCache),
+      };
+
+      let capturedSignal: AbortSignal | undefined;
+      globalThis.fetch = jest.fn((_input: unknown, init?: RequestInit) => {
+        capturedSignal = init?.signal ?? undefined;
+        return new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new Error('Aborted')));
+        });
+      }) as unknown as typeof fetch;
+
+      useDownloadManagerStore
+        .getState()
+        .enqueue('abort-track', 'https://remote.com/audio.mp3', 'Abort Track');
+      for (let i = 0; i < 20 && !capturedSignal; i += 1) {
+        await new Promise((r) => setTimeout(r, 0));
+      }
+
+      useDownloadManagerStore.getState().cancel('abort-track');
+      await new Promise((r) => setTimeout(r, 0));
+
+      expect(capturedSignal?.aborted).toBe(true);
+      expect(mockCache.put).not.toHaveBeenCalled();
+      const state = useDownloadManagerStore.getState();
+      expect(state.downloads['abort-track'].status).toBe('idle');
+      expect(state.activeCount).toBe(0);
+    });
+
+    it('revokes its blob URL when cancelled while cache.put is pending', async () => {
+      let resolvePut!: () => void;
+      const mockCache = {
+        match: jest.fn().mockResolvedValue(undefined),
+        put: jest.fn(
+          () =>
+            new Promise<void>((resolve) => {
+              resolvePut = resolve;
+            }),
+        ),
+      };
+      (globalThis as Record<string, unknown>).caches = {
+        open: jest.fn().mockResolvedValue(mockCache),
+      };
+      globalThis.URL.createObjectURL = jest.fn().mockReturnValue('blob:stale-url');
+
+      const reader = {
+        read: jest
+          .fn()
+          .mockResolvedValueOnce({ done: false, value: new Uint8Array([1, 2, 3]) })
+          .mockResolvedValueOnce({ done: true, value: undefined }),
+      };
+      globalThis.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        headers: { get: jest.fn(() => null) },
+        body: { getReader: () => reader },
+      } as unknown as Response);
+
+      useDownloadManagerStore
+        .getState()
+        .enqueue('stale-track', 'https://remote.com/audio.mp3', 'Stale');
+      for (let i = 0; i < 40 && mockCache.put.mock.calls.length === 0; i += 1) {
+        await new Promise((r) => setTimeout(r, 0));
+      }
+      expect(mockCache.put).toHaveBeenCalledTimes(1);
+
+      useDownloadManagerStore.getState().cancel('stale-track');
+      resolvePut();
+      await new Promise((r) => setTimeout(r, 10));
+
+      expect(globalThis.URL.revokeObjectURL).toHaveBeenCalledWith('blob:stale-url');
+      const state = useDownloadManagerStore.getState();
+      expect(state.downloads['stale-track'].status).toBe('idle');
+      expect(state.activeCount).toBe(0);
+    });
+
+    it('revokes its blob URL when a cancelled cache.put later rejects', async () => {
+      let rejectPut!: (error: Error) => void;
+      const mockCache = {
+        match: jest.fn().mockResolvedValue(undefined),
+        put: jest.fn(
+          () =>
+            new Promise<void>((_resolve, reject) => {
+              rejectPut = reject;
+            }),
+        ),
+      };
+      (globalThis as Record<string, unknown>).caches = {
+        open: jest.fn().mockResolvedValue(mockCache),
+      };
+      globalThis.URL.createObjectURL = jest.fn().mockReturnValue('blob:failed-stale-url');
+
+      const reader = {
+        read: jest
+          .fn()
+          .mockResolvedValueOnce({ done: false, value: new Uint8Array([1, 2, 3]) })
+          .mockResolvedValueOnce({ done: true, value: undefined }),
+      };
+      globalThis.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        headers: { get: jest.fn(() => null) },
+        body: { getReader: () => reader },
+      } as unknown as Response);
+
+      useDownloadManagerStore
+        .getState()
+        .enqueue('failed-stale-track', 'https://remote.com/audio.mp3', 'Failed');
+      for (let i = 0; i < 40 && mockCache.put.mock.calls.length === 0; i += 1) {
+        await new Promise((r) => setTimeout(r, 0));
+      }
+      expect(mockCache.put).toHaveBeenCalledTimes(1);
+
+      useDownloadManagerStore.getState().cancel('failed-stale-track');
+      rejectPut(new Error('cache write failed'));
+      await new Promise((r) => setTimeout(r, 10));
+
+      expect(globalThis.URL.revokeObjectURL).toHaveBeenCalledWith('blob:failed-stale-url');
+      const state = useDownloadManagerStore.getState();
+      expect(state.downloads['failed-stale-track'].status).toBe('idle');
+      expect(state.activeCount).toBe(0);
+    });
+
+    it('does not revoke a newer attempt blob URL when a stale attempt settles', async () => {
+      const putResolvers: (() => void)[] = [];
+      const mockCache = {
+        match: jest.fn().mockResolvedValue(undefined),
+        put: jest.fn(
+          () =>
+            new Promise<void>((resolve) => {
+              putResolvers.push(resolve);
+            }),
+        ),
+      };
+      (globalThis as Record<string, unknown>).caches = {
+        open: jest.fn().mockResolvedValue(mockCache),
+      };
+      const createdUrls = ['blob:first-url', 'blob:second-url'];
+      globalThis.URL.createObjectURL = jest
+        .fn()
+        .mockImplementation(() => createdUrls.shift() as string);
+
+      const makeReader = () => ({
+        read: jest
+          .fn()
+          .mockResolvedValueOnce({ done: false, value: new Uint8Array([1, 2, 3]) })
+          .mockResolvedValueOnce({ done: true, value: undefined }),
+      });
+      globalThis.fetch = jest.fn().mockImplementation(async () => ({
+        ok: true,
+        status: 200,
+        headers: { get: jest.fn(() => null) },
+        body: { getReader: () => makeReader() },
+      }));
+
+      useDownloadManagerStore
+        .getState()
+        .enqueue('renewed-track', 'https://remote.com/audio.mp3', 'Renewed');
+      for (let i = 0; i < 40 && putResolvers.length < 1; i += 1) {
+        await new Promise((r) => setTimeout(r, 0));
+      }
+      useDownloadManagerStore.getState().cancel('renewed-track');
+
+      useDownloadManagerStore
+        .getState()
+        .enqueue('renewed-track', 'https://remote.com/audio.mp3', 'Renewed');
+      for (let i = 0; i < 40 && putResolvers.length < 2; i += 1) {
+        await new Promise((r) => setTimeout(r, 0));
+      }
+      expect(putResolvers).toHaveLength(2);
+
+      putResolvers[0]();
+      await new Promise((r) => setTimeout(r, 10));
+      expect(globalThis.URL.revokeObjectURL).toHaveBeenCalledWith('blob:first-url');
+      expect(globalThis.URL.revokeObjectURL).not.toHaveBeenCalledWith('blob:second-url');
+
+      putResolvers[1]();
+      await new Promise((r) => setTimeout(r, 10));
+      expect(useDownloadManagerStore.getState().downloads['renewed-track'].status).toBe(
+        'completed',
+      );
+      expect(useDownloadManagerStore.getState().downloads['renewed-track'].localUri).toBe(
+        'blob:second-url',
+      );
     });
 
     it('falls back to network when Cache API open throws', async () => {
