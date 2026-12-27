@@ -65,8 +65,7 @@ export function ContentImage({
     >
       <TwImage
         {...props}
-        className="w-full h-full"
-        style={loading ? { opacity: 0 } : undefined}
+        className={`w-full h-full ${loading ? 'opacity-0' : ''}`}
         source={source}
         onLoadStart={handleLoadStart}
         onLoad={handleLoad}
