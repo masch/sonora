@@ -85,6 +85,23 @@ describe('ContentImage', () => {
     expect(screen.queryByTestId('content-image-loading')).toBeNull();
   });
 
+  it('keeps the container transparent and the image hidden while loading', async () => {
+    await render(<ContentImage imageUrl={remoteUrl} testID="cover" />);
+    expect(screen.getByTestId('cover-container').props.style).toEqual(
+      expect.objectContaining({ backgroundColor: 'transparent' }),
+    );
+    expect(screen.getByTestId('cover').props.style).toEqual({ opacity: 0 });
+
+    await act(async () => {
+      screen.getByTestId('cover').props.onLoad?.({ source: { uri: remoteUrl } });
+    });
+
+    expect(screen.getByTestId('cover-container').props.style).not.toEqual(
+      expect.objectContaining({ backgroundColor: 'transparent' }),
+    );
+    expect(screen.getByTestId('cover').props.style).toBeUndefined();
+  });
+
   it('hides the loading indicator when the image fails and falls back', async () => {
     await render(<ContentImage imageUrl={remoteUrl} testID="cover" />);
     expect(screen.getByTestId('content-image-loading')).toBeTruthy();

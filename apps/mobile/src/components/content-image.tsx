@@ -55,10 +55,18 @@ export function ContentImage({
   };
 
   return (
-    <TwView className={`relative overflow-hidden ${className ?? ''}`}>
+    <TwView
+      testID={props.testID ? `${props.testID}-container` : undefined}
+      className={`relative overflow-hidden ${className ?? ''}`}
+      // Dynamic state-dependent override: while loading, no background is painted
+      // (the caller placeholder or parent surface shows through) and the image is
+      // hidden until it reports load, instead of showing a dark loading box.
+      style={loading ? { backgroundColor: 'transparent' } : undefined}
+    >
       <TwImage
         {...props}
         className="w-full h-full"
+        style={loading ? { opacity: 0 } : undefined}
         source={source}
         onLoadStart={handleLoadStart}
         onLoad={handleLoad}
