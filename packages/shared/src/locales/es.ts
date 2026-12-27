@@ -199,18 +199,32 @@ export const es = {
     },
     themeDownload: {
       title: 'Escuchar sin conexión',
-      bodyMany:
-        'Son {{count}} experiencias, {{size}} en total. ¿Las descargamos para escucharlas sin conexión?',
-      bodyOne: 'Es 1 experiencia, {{size}} en total. ¿La descargamos para escucharla sin conexión?',
-      bodyManyNoSize: 'Son {{count}} experiencias. ¿Las descargamos para escucharlas sin conexión?',
-      bodyOneNoSize: 'Es 1 experiencia. ¿La descargamos para escucharla sin conexión?',
+      bodyMany: '¿Descargamos {{count}} experiencias ({{size}}) para escucharlas sin conexión?',
+      bodyOne: '¿Descargamos 1 experiencia ({{size}}) para escucharla sin conexión?',
+      bodyManyNoSize: '¿Descargamos {{count}} experiencias para escucharlas sin conexión?',
+      bodyOneNoSize: '¿Descargamos 1 experiencia para escucharla sin conexión?',
+      someDownloadedMany:
+        '{{done}} de {{total}} experiencias descargadas. ¿Descargamos las {{count}} restantes ({{size}}) para escucharlas sin conexión?',
+      someDownloadedOne:
+        '{{done}} de {{total}} experiencias descargadas. ¿Descargamos la restante ({{size}}) para escucharla sin conexión?',
+      someDownloadedManyNoSize:
+        '{{done}} de {{total}} experiencias descargadas. ¿Descargamos las {{count}} restantes para escucharlas sin conexión?',
+      someDownloadedOneNoSize:
+        '{{done}} de {{total}} experiencias descargadas. ¿Descargamos la restante para escucharla sin conexión?',
       accept: 'Descargar todas',
       dismiss: 'Ahora no',
       progress: 'Descargando {{done}} de {{total}}',
       cancel: 'Cancelar descargas',
+      cancelConfirmTitle: '¿Cancelar las descargas?',
+      cancelConfirmBody: 'Las descargas que no terminaron se van a detener.',
+      keepDownloading: 'Seguir descargando',
       retry: 'Reintentar descargas',
       failed: 'Fallaron {{count}} descargas',
-      redownload: 'Volver a descargar',
+      statusTitle: 'Descargas',
+      fileDownloading: 'Descargando {{progress}}%',
+      fileQueued: 'En espera',
+      fileCompleted: 'Listo',
+      fileFailed: 'Falló',
     },
   },
   home: {

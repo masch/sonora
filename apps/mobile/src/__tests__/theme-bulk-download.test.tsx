@@ -9,6 +9,33 @@ jest.mock('@/hooks/use-translation', () => ({
   useAppTranslation: () => ({ t: mockT, language: 'es' }),
 }));
 
+const mockLocation: { coords: { latitude: number; longitude: number } | null } = {
+  coords: { latitude: -32.2115, longitude: -64.7385 },
+};
+
+jest.mock('@/store/location-store', () => ({
+  useLocationStore: (selector: (state: typeof mockLocation) => unknown) => selector(mockLocation),
+}));
+
+const mockConfig = {
+  geofence: {
+    trip: { radiusMeters: 100, defaultMode: 'formatDefaultRadius' },
+    track: { radiusMeters: 300, defaultMode: 'formatDefaultRadius' },
+    bypassGeofence: false,
+    bypassIosBrowser: true,
+  },
+};
+
+jest.mock('@/store/remote-config-store', () => ({
+  useRemoteConfigStore: (selector: (state: { config: typeof mockConfig }) => unknown) =>
+    selector({ config: mockConfig }),
+}));
+
+const mockIsIosBrowser = jest.fn(() => false);
+jest.mock('@/utils/platform', () => ({
+  isIosBrowser: () => mockIsIosBrowser(),
+}));
+
 jest.mock('expo-symbols', () => ({
   SymbolView: 'SymbolView',
 }));
@@ -16,7 +43,6 @@ jest.mock('expo-symbols', () => ({
 jest.mock('@/services/theme-downloads', () => ({
   isBulkDownloadTheme: (key?: string | null) => key === 'somos-raices' || key === 'umepay-archivos',
   isTrackStoredOnDevice: jest.fn(),
-  removeTrackStoredOnDevice: jest.fn(),
   fetchTrackSizeBytes: jest.fn(),
 }));
 
@@ -37,7 +63,6 @@ jest.mock('@/store/download-manager-store', () => {
 
 const service = jest.requireMock('@/services/theme-downloads') as {
   isTrackStoredOnDevice: jest.Mock;
-  removeTrackStoredOnDevice: jest.Mock;
   fetchTrackSizeBytes: jest.Mock;
 };
 const storeModule = jest.requireMock('@/store/download-manager-store') as {
@@ -53,13 +78,25 @@ const tracks = [
     id: 'track-1',
     title: 'Enraizar',
     audioUrl: 'https://example.com/audio-1.mp3',
+    latitude: -32.2115,
+    longitude: -64.7385,
+    geoMode: 'formatDefaultRadius' as const,
+    radiusMeters: null,
+    geofenceBypassable: false,
   },
   {
     id: 'track-2',
     title: 'Escuelita',
     audioUrl: 'https://example.com/audio-2.mp3',
+    latitude: -32.2116,
+    longitude: -64.7386,
+    geoMode: 'formatDefaultRadius' as const,
+    radiusMeters: null,
+    geofenceBypassable: false,
   },
 ];
+
+const farCoords = { latitude: -34.6037, longitude: -58.3816 };
 
 describe('ThemeBulkDownload', () => {
   beforeEach(() => {
@@ -67,6 +104,10 @@ describe('ThemeBulkDownload', () => {
     storeModule.__downloadState.downloads = {};
     service.isTrackStoredOnDevice.mockResolvedValue(false);
     service.fetchTrackSizeBytes.mockResolvedValue(1_500_000);
+    mockLocation.coords = { latitude: -32.2115, longitude: -64.7385 };
+    mockConfig.geofence.bypassGeofence = false;
+    mockConfig.geofence.bypassIosBrowser = true;
+    mockIsIosBrowser.mockReturnValue(false);
   });
 
   it('asks once with the count and total size while downloads are missing', async () => {
@@ -80,6 +121,58 @@ describe('ThemeBulkDownload', () => {
         count: 2,
         size: formatBytes(3_000_000, 'es'),
       });
+    });
+  });
+
+  it('rounds the total size to whole megabytes', async () => {
+    service.fetchTrackSizeBytes.mockResolvedValue(1_650_000);
+
+    await render(<ThemeBulkDownload themeKey="umepay-archivos" tracks={tracks} />);
+    await screen.findByTestId('theme-download-prompt');
+
+    expect(mockT).toHaveBeenCalledWith('experiences.themeDownload.bodyMany', {
+      count: 2,
+      size: '3 MB',
+    });
+  });
+
+  it('shows how many experiences are already downloaded and the remaining one', async () => {
+    service.isTrackStoredOnDevice.mockImplementation(async (id: string) => id === 'track-1');
+    service.fetchTrackSizeBytes.mockResolvedValue(1_400_000);
+
+    await render(<ThemeBulkDownload themeKey="umepay-archivos" tracks={tracks} />);
+    await screen.findByTestId('theme-download-prompt');
+
+    expect(mockT).toHaveBeenCalledWith('experiences.themeDownload.someDownloadedOne', {
+      done: 1,
+      total: 2,
+      size: '1 MB',
+    });
+  });
+
+  it('waits for the total size before showing the prompt', async () => {
+    const resolvers: ((size: number) => void)[] = [];
+    service.fetchTrackSizeBytes.mockImplementation(
+      () =>
+        new Promise<number>((resolve) => {
+          resolvers.push(resolve);
+        }),
+    );
+
+    await render(<ThemeBulkDownload themeKey="umepay-archivos" tracks={tracks} />);
+    await waitFor(() => {
+      expect(service.fetchTrackSizeBytes).toHaveBeenCalledTimes(2);
+    });
+    expect(screen.queryByTestId('theme-download-prompt')).toBeNull();
+
+    await act(async () => {
+      for (const resolve of resolvers) resolve(1_500_000);
+    });
+
+    expect(await screen.findByTestId('theme-download-prompt')).toBeTruthy();
+    expect(mockT).toHaveBeenCalledWith('experiences.themeDownload.bodyMany', {
+      count: 2,
+      size: formatBytes(3_000_000, 'es'),
     });
   });
 
@@ -99,7 +192,7 @@ describe('ThemeBulkDownload', () => {
       expect(service.isTrackStoredOnDevice).toHaveBeenCalledTimes(2);
     });
     expect(screen.queryByTestId('theme-download-prompt')).toBeNull();
-    expect(await screen.findByTestId('theme-download-redownload')).toBeTruthy();
+    expect(screen.queryByTestId('theme-download-complete')).toBeNull();
   });
 
   it('enqueues every missing track when accepted', async () => {
@@ -126,6 +219,164 @@ describe('ThemeBulkDownload', () => {
     });
   });
 
+  it('does not ask to download when the missing tracks are outside the geofence', async () => {
+    mockLocation.coords = farCoords;
+    const farTracks = tracks.map((track) => ({
+      ...track,
+      geoMode: 'entityRadius' as const,
+      radiusMeters: 80,
+      geofenceBypassable: false,
+    }));
+
+    await render(<ThemeBulkDownload themeKey="umepay-archivos" tracks={farTracks} />);
+    await waitFor(() => {
+      expect(service.fetchTrackSizeBytes).toHaveBeenCalledTimes(2);
+    });
+
+    expect(screen.queryByTestId('theme-download-prompt')).toBeNull();
+    expect(storeModule.__downloadState.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('hides the prompt when the track becomes far away while the prompt is open', async () => {
+    const farTracks = tracks.map((track) => ({
+      ...track,
+      geoMode: 'entityRadius' as const,
+      radiusMeters: 80,
+      geofenceBypassable: false,
+    }));
+
+    const { rerender } = await render(
+      <ThemeBulkDownload themeKey="umepay-archivos" tracks={farTracks} />,
+    );
+    await screen.findByTestId('theme-download-prompt');
+
+    mockLocation.coords = farCoords;
+    await rerender(<ThemeBulkDownload themeKey="umepay-archivos" tracks={farTracks} />);
+
+    expect(screen.queryByTestId('theme-download-prompt')).toBeNull();
+    expect(storeModule.__downloadState.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('hides the prompt when one track is far and non-bypassable even if another is bypassable', async () => {
+    mockLocation.coords = farCoords;
+    const mixedTracks = [
+      { ...tracks[0], geofenceBypassable: true },
+      {
+        ...tracks[1],
+        geoMode: 'entityRadius' as const,
+        radiusMeters: 80,
+        geofenceBypassable: false,
+      },
+    ];
+
+    await render(<ThemeBulkDownload themeKey="umepay-archivos" tracks={mixedTracks} />);
+    await waitFor(() => {
+      expect(service.fetchTrackSizeBytes).toHaveBeenCalledTimes(2);
+    });
+
+    expect(screen.queryByTestId('theme-download-prompt')).toBeNull();
+    expect(screen.queryByTestId('confirm-button')).toBeNull();
+    expect(storeModule.__downloadState.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('asks once to bypass location for far bypassable tracks and enqueues on confirm', async () => {
+    mockLocation.coords = farCoords;
+    const bypassableTracks = tracks.map((track) => ({
+      ...track,
+      geofenceBypassable: true,
+    }));
+
+    await render(<ThemeBulkDownload themeKey="umepay-archivos" tracks={bypassableTracks} />);
+    await screen.findByTestId('theme-download-prompt');
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('theme-download-accept'));
+    });
+
+    expect(storeModule.__downloadState.enqueue).not.toHaveBeenCalled();
+    expect(await screen.findByTestId('confirm-button')).toBeTruthy();
+    expect(mockT).toHaveBeenCalledWith('experiences.warnings.locationAlertTitle');
+    expect(mockT).toHaveBeenCalledWith('experiences.warnings.locationAlertMessage');
+    expect(mockT).toHaveBeenCalledWith('experiences.warnings.continue');
+    expect(mockT).toHaveBeenCalledWith('experiences.warnings.cancel');
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('confirm-button'));
+    });
+
+    expect(storeModule.__downloadState.enqueue).toHaveBeenCalledTimes(2);
+    await waitFor(() => {
+      expect(screen.queryByTestId('theme-download-prompt')).toBeNull();
+    });
+  });
+
+  it('does not enqueue when the far bypassable warning is cancelled', async () => {
+    mockLocation.coords = farCoords;
+    const bypassableTracks = tracks.map((track) => ({
+      ...track,
+      geofenceBypassable: true,
+    }));
+
+    await render(<ThemeBulkDownload themeKey="umepay-archivos" tracks={bypassableTracks} />);
+    await screen.findByTestId('theme-download-prompt');
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('theme-download-accept'));
+    });
+    await screen.findByTestId('confirm-cancel-button');
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('confirm-cancel-button'));
+    });
+
+    expect(storeModule.__downloadState.enqueue).not.toHaveBeenCalled();
+    expect(screen.getByTestId('theme-download-prompt')).toBeTruthy();
+  });
+
+  it('allows the batch on iOS web when the iOS browser bypass is configured', async () => {
+    mockLocation.coords = farCoords;
+    mockIsIosBrowser.mockReturnValue(true);
+    const farTracks = tracks.map((track) => ({
+      ...track,
+      geoMode: 'entityRadius' as const,
+      radiusMeters: 80,
+      geofenceBypassable: false,
+    }));
+
+    await render(<ThemeBulkDownload themeKey="umepay-archivos" tracks={farTracks} />);
+    await screen.findByTestId('theme-download-prompt');
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('theme-download-accept'));
+    });
+
+    expect(storeModule.__downloadState.enqueue).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId('geofence-blocked-alert-ok')).toBeNull();
+    expect(screen.queryByTestId('confirm-button')).toBeNull();
+  });
+
+  it('allows the batch when the remote bypass switch is enabled', async () => {
+    mockLocation.coords = farCoords;
+    mockConfig.geofence.bypassGeofence = true;
+    const farTracks = tracks.map((track) => ({
+      ...track,
+      geoMode: 'entityRadius' as const,
+      radiusMeters: 80,
+      geofenceBypassable: false,
+    }));
+
+    await render(<ThemeBulkDownload themeKey="umepay-archivos" tracks={farTracks} />);
+    await screen.findByTestId('theme-download-prompt');
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('theme-download-accept'));
+    });
+
+    expect(storeModule.__downloadState.enqueue).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId('geofence-blocked-alert-ok')).toBeNull();
+    expect(screen.queryByTestId('confirm-button')).toBeNull();
+  });
+
   it('does not enqueue a track already stored on the device', async () => {
     service.isTrackStoredOnDevice.mockImplementation(async (id: string) => id === 'track-1');
 
@@ -141,25 +392,6 @@ describe('ThemeBulkDownload', () => {
       'https://example.com/audio-2.mp3',
       'Escuelita',
     );
-  });
-
-  it('removes stored audio, cancels old entries and enqueues all on re-download', async () => {
-    service.isTrackStoredOnDevice.mockResolvedValue(true);
-
-    await render(<ThemeBulkDownload themeKey="umepay-archivos" tracks={tracks} />);
-    const button = await screen.findByTestId('theme-download-redownload');
-
-    await act(async () => {
-      fireEvent.press(button);
-    });
-
-    await waitFor(() => {
-      expect(storeModule.__downloadState.enqueue).toHaveBeenCalledTimes(2);
-    });
-    expect(service.removeTrackStoredOnDevice).toHaveBeenCalledWith('track-1');
-    expect(service.removeTrackStoredOnDevice).toHaveBeenCalledWith('track-2');
-    expect(storeModule.__downloadState.cancel).toHaveBeenCalledWith('track-1');
-    expect(storeModule.__downloadState.cancel).toHaveBeenCalledWith('track-2');
   });
 
   it('shows download progress and cancels active downloads', async () => {
@@ -178,6 +410,105 @@ describe('ThemeBulkDownload', () => {
     await act(async () => {
       fireEvent.press(screen.getByTestId('theme-download-cancel'));
     });
+    expect(storeModule.__downloadState.cancel).not.toHaveBeenCalled();
+    expect(await screen.findByTestId('theme-download-cancel-confirmation')).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('theme-download-cancel-confirm'));
+    });
     expect(storeModule.__downloadState.cancel).toHaveBeenCalledWith('track-1');
+  });
+
+  it('keeps downloading when the cancel confirmation is dismissed', async () => {
+    storeModule.__downloadState.downloads = {
+      'track-1': { status: 'downloading', progress: 20 },
+    };
+
+    await render(<ThemeBulkDownload themeKey="umepay-archivos" tracks={tracks} />);
+    await act(async () => {
+      fireEvent.press(await screen.findByTestId('theme-download-cancel'));
+    });
+    await screen.findByTestId('theme-download-cancel-confirmation');
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('theme-download-cancel-dismiss'));
+    });
+
+    expect(screen.queryByTestId('theme-download-cancel-confirmation')).toBeNull();
+    expect(storeModule.__downloadState.cancel).not.toHaveBeenCalled();
+    expect(screen.getByTestId('theme-download-status')).toBeTruthy();
+  });
+
+  it('lists every file with its state inside the download modal', async () => {
+    storeModule.__downloadState.downloads = {
+      'track-1': { status: 'downloading', progress: 20 },
+      'track-2': { status: 'queued', progress: 0 },
+    };
+
+    await render(<ThemeBulkDownload themeKey="umepay-archivos" tracks={tracks} />);
+
+    expect(await screen.findByTestId('theme-download-status')).toBeTruthy();
+    expect(screen.getByText('Enraizar')).toBeTruthy();
+    expect(screen.getByText('Escuelita')).toBeTruthy();
+    expect(mockT).toHaveBeenCalledWith('experiences.themeDownload.fileDownloading', {
+      progress: 20,
+    });
+    expect(mockT).toHaveBeenCalledWith('experiences.themeDownload.fileQueued');
+  });
+
+  it('marks completed files and failed files in the modal', async () => {
+    storeModule.__downloadState.downloads = {
+      'track-1': { status: 'completed', progress: 100 },
+      'track-2': { status: 'error', progress: 0 },
+    };
+
+    await render(<ThemeBulkDownload themeKey="umepay-archivos" tracks={tracks} />);
+
+    expect(await screen.findByTestId('theme-download-status')).toBeTruthy();
+    expect(screen.getByText('Enraizar')).toBeTruthy();
+    expect(screen.getByText('Escuelita')).toBeTruthy();
+    expect(mockT).toHaveBeenCalledWith('experiences.themeDownload.fileCompleted');
+    expect(mockT).toHaveBeenCalledWith('experiences.themeDownload.fileFailed');
+  });
+
+  it('retries failed downloads from the modal', async () => {
+    storeModule.__downloadState.downloads = {
+      'track-1': { status: 'error', progress: 0 },
+    };
+
+    await render(<ThemeBulkDownload themeKey="umepay-archivos" tracks={tracks} />);
+
+    const retry = await screen.findByTestId('theme-download-retry');
+    await act(async () => {
+      fireEvent.press(retry);
+    });
+
+    expect(storeModule.__downloadState.enqueue).toHaveBeenCalledWith(
+      'track-1',
+      'https://example.com/audio-1.mp3',
+      'Enraizar',
+    );
+  });
+
+  it('can be dismissed only when no download is active', async () => {
+    storeModule.__downloadState.downloads = {
+      'track-1': { status: 'downloading', progress: 20 },
+    };
+
+    const { rerender } = await render(
+      <ThemeBulkDownload themeKey="umepay-archivos" tracks={tracks} />,
+    );
+    await screen.findByTestId('theme-download-status');
+    expect(screen.queryByTestId('theme-download-status-close')).toBeNull();
+
+    storeModule.__downloadState.downloads = {
+      'track-1': { status: 'error', progress: 0 },
+    };
+    await rerender(<ThemeBulkDownload themeKey="umepay-archivos" tracks={tracks} />);
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('theme-download-status-close'));
+    });
+    expect(screen.queryByTestId('theme-download-status')).toBeNull();
   });
 });

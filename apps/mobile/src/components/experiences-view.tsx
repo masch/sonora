@@ -175,6 +175,11 @@ function ExperiencesContent({
               id: exp.id,
               title: exp.title,
               audioUrl: 'audioUrl' in exp ? exp.audioUrl : null,
+              latitude: exp.latitude,
+              longitude: exp.longitude,
+              geoMode: exp.geoMode,
+              radiusMeters: exp.radiusMeters,
+              geofenceBypassable: exp.geofenceBypassable === true,
             }))
         : [],
     [experiences, themeKey],
@@ -242,8 +247,6 @@ function ExperiencesContent({
       backgroundImageTestID="experiences-background"
       contentContainerClassName="grow pb-8 pt-4"
     >
-      <ThemeBulkDownload themeKey={themeKey} tracks={themeDownloadTracks} />
-
       <TwView className="px-1">
         <TwView className="items-center py-4">
           <ThemedText className="text-xl font-bold tracking-widest text-text uppercase">
@@ -388,6 +391,8 @@ function ExperiencesContent({
           ))
         )}
       </TwView>
+
+      <ThemeBulkDownload themeKey={themeKey} tracks={themeDownloadTracks} />
     </ScrollScreenWrapper>
   );
 }

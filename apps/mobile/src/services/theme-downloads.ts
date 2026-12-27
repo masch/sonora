@@ -56,37 +56,6 @@ export async function isTrackStoredOnDevice(trackId: string): Promise<boolean> {
   }
 }
 
-/** Remove the stored audio for one track, so the next enqueue downloads it again. */
-export async function removeTrackStoredOnDevice(trackId: string): Promise<void> {
-  if (!trackId) return;
-
-  if (Platform.OS === 'web') {
-    const cache = await openWebCache();
-    if (!cache) return;
-    try {
-      await cache.delete(webCacheKey(trackId));
-    } catch {
-      // A missing cache entry is already the desired state.
-    }
-    return;
-  }
-
-  try {
-    const audioUri = `${nativeTrackDir(trackId)}audio.mp3`;
-    const info = await FileSystem.getInfoAsync(audioUri);
-    if (info.exists) {
-      await FileSystem.deleteAsync(audioUri);
-    }
-    const metadataUri = `${nativeTrackDir(trackId)}metadata.json`;
-    const metaInfo = await FileSystem.getInfoAsync(metadataUri);
-    if (metaInfo.exists) {
-      await FileSystem.deleteAsync(metadataUri);
-    }
-  } catch {
-    // Nothing stored means nothing to remove.
-  }
-}
-
 const sizeCache = new Map<string, number>();
 
 /**
