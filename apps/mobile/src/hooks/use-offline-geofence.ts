@@ -1,7 +1,7 @@
 import { useLocationStore } from '@/store/location-store';
 import { logger } from '@/utils/logger';
-import { isIosBrowser } from '@/utils/platform';
-import { resolveProximity, type GeoMode, type UserExperienceFormat } from '@sonora/shared';
+import { resolveExperienceProximity } from '@/utils/experience-geofence';
+import type { GeoMode, UserExperienceFormat } from '@sonora/shared';
 import { useEffect, useState } from 'react';
 import { useRemoteConfig } from './use-remote-config';
 
@@ -59,36 +59,6 @@ export function useOfflineGeofence(
 
   // Offline/local decision — single source of truth is the shared resolver,
   // reading the locally cached per-format geofence config.
-  let resolution: {
-    canListen: boolean;
-    distanceMeters: number | null;
-    effectiveRadiusMeters: number | null;
-  };
-
-  if (!targetCoords) {
-    resolution = {
-      canListen: false,
-      distanceMeters: null,
-      effectiveRadiusMeters: config.geofence[override.format].radiusMeters,
-    };
-  } else {
-    resolution = resolveProximity({
-      user: coords,
-      origin: targetCoords,
-      format: override.format,
-      geoMode: override.geoMode,
-      radiusMeters: override.radiusMeters ?? null,
-      bypassGeofence: config.geofence.bypassGeofence,
-      geofence: config.geofence,
-    });
-  }
-
-  let isNearStart = resolution.canListen;
-  let distanceMeters: number | null = resolution.distanceMeters;
-  let requiredRadiusMeters = resolution.effectiveRadiusMeters ?? 0;
-
-  // Best-effort online seam — authoritative if it succeeds, otherwise the
-  // offline/local decision above stands (fail open).
   const { proximityClient, experienceId } = options;
 
   useEffect(() => {
@@ -121,24 +91,29 @@ export function useOfflineGeofence(
     };
   }, [proximityClient, experienceId, targetCoords, coords]);
 
-  if (onlineDecision && onlineDecision.ok) {
-    isNearStart = onlineDecision.canListen ?? false;
-    distanceMeters = onlineDecision.distanceMeters ?? null;
-    requiredRadiusMeters = onlineDecision.effectiveRadiusMeters ?? 0;
-  }
-
-  // Bypass proximity gating on iOS web browsers if configured (default: true)
-  const isIosWeb = isIosBrowser();
-  if (isIosWeb && config.geofence.bypassIosBrowser) {
-    isNearStart = true;
-  }
+  const resolution = resolveExperienceProximity(
+    targetCoords
+      ? {
+          latitude: targetCoords.latitude,
+          longitude: targetCoords.longitude,
+          geoMode: override.geoMode,
+          radiusMeters: override.radiusMeters ?? null,
+        }
+      : null,
+    {
+      user: coords,
+      config,
+      format: override.format,
+      online: onlineDecision,
+    },
+  );
 
   return {
-    isNearStart,
+    isNearStart: resolution.canListen,
     gpsAccuracy: accuracy,
     gpsStatus: status,
-    distanceMeters,
-    requiredRadiusMeters,
+    distanceMeters: resolution.distanceMeters,
+    requiredRadiusMeters: resolution.requiredRadiusMeters,
     userCoordinates: coords,
     errorMsg: errorMsg,
   };

@@ -16,9 +16,9 @@ import { useDownloadManagerStore } from '@/store/download-manager-store';
 import { useLocationStore } from '@/store/location-store';
 import { useRemoteConfigStore } from '@/store/remote-config-store';
 import { TwView } from '@/tw';
+import { evaluateBatchGeofence, type GeofenceVerdict } from '@/utils/experience-geofence';
 import { formatBytes } from '@/utils/format-bytes';
-import { isIosBrowser } from '@/utils/platform';
-import { resolveProximity, type GeoMode, type RemoteConfigPayload } from '@sonora/shared';
+import type { GeoMode } from '@sonora/shared';
 
 export interface ThemeDownloadTrack {
   id: string;
@@ -81,45 +81,6 @@ function sumKnownSizes(missing: ThemeDownloadTrack[], sizes: Record<string, numb
   if (missing.length === 0) return null;
   if (!missing.every((track) => sizes[track.id] != null)) return null;
   return missing.reduce((sum, track) => sum + (sizes[track.id] ?? 0), 0);
-}
-
-type GeofenceVerdict =
-  | { kind: 'allow' }
-  | { kind: 'warning' }
-  | { kind: 'blocked'; requiredRadiusMeters: number; distanceMeters: number | null };
-
-/** Applies the per-track geofence rules to a whole batch before enqueueing it. */
-function evaluateGeofence(
-  tracks: ThemeDownloadTrack[],
-  user: { latitude: number; longitude: number } | null,
-  config: RemoteConfigPayload,
-): GeofenceVerdict {
-  if (isIosBrowser() && config.geofence.bypassIosBrowser) return { kind: 'allow' };
-
-  let hasBypassWarning = false;
-  for (const track of tracks) {
-    const decision = resolveProximity({
-      user,
-      origin: { latitude: track.latitude, longitude: track.longitude },
-      format: 'track',
-      geoMode: track.geoMode,
-      radiusMeters: track.radiusMeters,
-      bypassGeofence: config.geofence.bypassGeofence,
-      geofence: config.geofence,
-    });
-    if (decision.canListen) continue;
-    if (track.geofenceBypassable === true) {
-      hasBypassWarning = true;
-      continue;
-    }
-    return {
-      kind: 'blocked',
-      requiredRadiusMeters: decision.effectiveRadiusMeters ?? 0,
-      distanceMeters: decision.distanceMeters,
-    };
-  }
-
-  return hasBypassWarning ? { kind: 'warning' } : { kind: 'allow' };
 }
 
 /** Branches that decide which download modal is on screen. */
@@ -246,7 +207,8 @@ function ThemeBulkDownloadContent({ tracks }: { tracks: ThemeDownloadTrack[] }) 
 
   const totalSize = sumKnownSizes(groups.missing, sizes);
   const sizesReady = probedIds === missingIds;
-  const geofenceVerdict = evaluateGeofence(groups.missing, coords, config);
+  const geofenceInput = { user: coords, config, format: 'track' as const };
+  const geofenceVerdict = evaluateBatchGeofence(groups.missing, geofenceInput);
   const downloading = groups.inProgress.length > 0;
   const { promptVisible, showFailed, showStatus, cancelConfirmVisible } = deriveModalVisibility({
     checked,
@@ -310,7 +272,7 @@ function ThemeBulkDownloadContent({ tracks }: { tracks: ThemeDownloadTrack[] }) 
   };
 
   const retryFailed = () =>
-    runWithGeofence(evaluateGeofence(groups.failed, coords, config), completeRetry);
+    runWithGeofence(evaluateBatchGeofence(groups.failed, geofenceInput), completeRetry);
 
   return (
     <>
