@@ -11,6 +11,8 @@ import {
 import { logger } from '@/utils/logger';
 import { AnalyticsService } from '@/services/analytics';
 
+export const TERMS_CHECK_TIMEOUT_MS = 8000;
+
 export type TermsStatus =
   'checking' | 'needs_acceptance' | 'accepted' | 'offline_blocked' | 'error';
 
@@ -35,13 +37,32 @@ interface TermsCheckOutcome {
   networkError?: boolean;
 }
 
+function withDeadline<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Terms check timed out')), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
 async function resolveTermsCheck(lang: SupportedLanguage): Promise<TermsCheckOutcome> {
   const localVersion = await getAcceptedTermsVersion();
 
   try {
-    const remoteData = await ApiClient.get<TermsResponse>(`/terms?lang=${lang}`, {
-      skipCache: true,
-    });
+    const remoteData = await withDeadline(
+      ApiClient.get<TermsResponse>(`/terms?lang=${lang}`, {
+        skipCache: true,
+      }),
+      TERMS_CHECK_TIMEOUT_MS,
+    );
     if (!localVersion || localVersion !== remoteData.version) {
       return { status: 'needs_acceptance', terms: remoteData };
     }

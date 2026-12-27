@@ -102,6 +102,33 @@ describe('ContentImage', () => {
     expect(screen.getByTestId('cover').props.className).not.toContain('opacity-0');
   });
 
+  it('recovers to a newly cached local cover after the remote image failed', async () => {
+    await render(<ContentImage imageUrl={remoteUrl} testID="cover" />);
+    await waitFor(() => {
+      expect(screen.getByTestId('cover').props.source).toEqual({ uri: remoteUrl });
+    });
+
+    await act(async () => {
+      screen.getByTestId('cover').props.onError?.({ error: '404' });
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId('cover').props.source).toEqual({ uri: defaultCoverUrl });
+    });
+
+    mockGetCachedContentImageUri.mockResolvedValue(
+      'file:///mock-documents/content-images/local-cover.jpg',
+    );
+    await act(async () => {
+      useDownloadManagerStore.setState({ cacheVersion: 1 });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('cover').props.source).toEqual({
+        uri: 'file:///mock-documents/content-images/local-cover.jpg',
+      });
+    });
+  });
+
   it('hides the loading indicator when the image fails and falls back', async () => {
     await render(<ContentImage imageUrl={remoteUrl} testID="cover" />);
     expect(screen.getByTestId('content-image-loading')).toBeTruthy();

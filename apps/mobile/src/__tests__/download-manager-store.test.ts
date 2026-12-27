@@ -1,4 +1,5 @@
-import { useDownloadManagerStore } from '@/store/download-manager-store';
+import { contentImageFileName } from '@/services/content-images';
+import { IMAGE_CACHE_TIMEOUT_MS, useDownloadManagerStore } from '@/store/download-manager-store';
 
 // Mock expo-file-system/legacy for the static import in the store
 jest.mock('expo-file-system/legacy', () => ({
@@ -263,11 +264,12 @@ describe('DownloadManagerStore', () => {
         downloadAsync: jest.Mock;
         writeAsStringAsync: jest.Mock;
       };
+      const coverFilePath = `/mock-documents/content-images/${contentImageFileName(coverUrl)}`;
       legacy.getInfoAsync.mockImplementation((path: string) => {
         if (path === '/mock-documents/experiences/track-cover/audio.mp3') {
           return Promise.resolve({ exists: false });
         }
-        if (path === '/mock-documents/content-images/trips-deriva-centro-cover.jpg') {
+        if (path === coverFilePath) {
           return Promise.resolve({ exists: false });
         }
         if (path === '/mock-documents/experiences/track-cover/metadata.json') {
@@ -295,10 +297,7 @@ describe('DownloadManagerStore', () => {
       expect(legacy.makeDirectoryAsync).toHaveBeenCalledWith('/mock-documents/content-images/', {
         intermediates: true,
       });
-      expect(legacy.downloadAsync).toHaveBeenCalledWith(
-        coverUrl,
-        '/mock-documents/content-images/trips-deriva-centro-cover.jpg',
-      );
+      expect(legacy.downloadAsync).toHaveBeenCalledWith(coverUrl, coverFilePath);
       const metadataCall = legacy.writeAsStringAsync.mock.calls.find(([uri]) =>
         String(uri).endsWith('/metadata.json'),
       );
@@ -307,6 +306,27 @@ describe('DownloadManagerStore', () => {
         url: 'https://example.com/audio.mp3',
         imageUrl: coverUrl,
       });
+    });
+
+    it('bounds a stalled cover cache so the audio download still completes', async () => {
+      const legacy = jest.requireMock('expo-file-system/legacy') as {
+        downloadAsync: jest.Mock;
+      };
+      legacy.downloadAsync.mockImplementationOnce(() => new Promise(() => {}));
+      jest.useFakeTimers();
+      try {
+        useDownloadManagerStore
+          .getState()
+          .enqueue('track-slow-cover', 'https://example.com/audio.mp3', 'Slow Cover', coverUrl);
+
+        await jest.advanceTimersByTimeAsync(IMAGE_CACHE_TIMEOUT_MS + 1);
+
+        expect(useDownloadManagerStore.getState().downloads['track-slow-cover'].status).toBe(
+          'completed',
+        );
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it('logs an image failure without failing the audio download', async () => {

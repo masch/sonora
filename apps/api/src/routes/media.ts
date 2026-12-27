@@ -68,15 +68,35 @@ function artifactCacheControl(env: Env | undefined, stored?: string): string {
 }
 
 /**
+ * Splits an `If-None-Match` header into entity-tags, ignoring commas inside a
+ * quoted tag (`"old,*,tag"` is one tag, not three candidates).
+ */
+function entityTags(header: string): string[] {
+  const tags: string[] = [];
+  let current = '';
+  let quoted = false;
+  for (const ch of header) {
+    if (ch === '"') quoted = !quoted;
+    if (ch === ',' && !quoted) {
+      const tag = current.trim();
+      if (tag) tags.push(tag);
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  const last = current.trim();
+  if (last) tags.push(last);
+  return tags;
+}
+
+/**
  * Whether an `If-None-Match` header names the stored etag (or `*`), asking the
  * cache to keep what it already holds. The header may list several tags.
  */
 function ifNoneMatchMatches(header: string | undefined, etag: string): boolean {
   if (!header) return false;
-  return header
-    .split(',')
-    .map((candidate) => candidate.trim())
-    .some((candidate) => candidate === '*' || candidate === etag);
+  return entityTags(header).some((candidate) => candidate === '*' || candidate === etag);
 }
 
 const PMTILES_SCHEME = 'pmtiles://';
@@ -223,14 +243,19 @@ mediaRouter.get('/public/:key{.+}', publicBucketGuard(), async (c) => {
       'cache-control': artifactCacheControl(c.env, object.httpMetadata?.cacheControl),
     };
 
-    if (ifNoneMatchMatches(c.req.header('if-none-match'), object.httpEtag)) {
-      return new Response(null, { status: 304, headers });
-    }
-
     // Only the version in play is a style document: an older published style
     // stays the bytes its author uploaded, so rolling back is a variable and not
     // a rewrite. Every other key is opaque bytes and is streamed untouched.
-    if (key !== mapStyleKey(normalizeArtifactVersion(c.env?.MAP_ARTIFACT_VERSION))) {
+    const isStyleDocument =
+      key === mapStyleKey(normalizeArtifactVersion(c.env?.MAP_ARTIFACT_VERSION));
+
+    // The style rewrite depends on the environment and origin, not only on the
+    // stored bytes, so a stored ETag cannot validate that response.
+    if (!isStyleDocument && ifNoneMatchMatches(c.req.header('if-none-match'), object.httpEtag)) {
+      return new Response(null, { status: 304, headers });
+    }
+
+    if (!isStyleDocument) {
       return new Response(object.body, { headers });
     }
 

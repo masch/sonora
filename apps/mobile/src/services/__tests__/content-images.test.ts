@@ -12,10 +12,13 @@ jest.mock('expo-file-system/legacy', () => ({
   downloadAsync: jest.fn(),
   readAsStringAsync: jest.fn(),
   writeAsStringAsync: jest.fn(() => Promise.resolve()),
+  deleteAsync: jest.fn(() => Promise.resolve()),
 }));
 
 const imageUrl =
   'https://api.example/media/public/experiences/covers/trips-deriva-centro-cover.jpg?v=2';
+const cachedName = contentImageFileName(imageUrl);
+const cachedPath = `file:///mock-documents/content-images/${cachedName}`;
 
 describe('content images service (native)', () => {
   const originalFetch = globalThis.fetch;
@@ -28,18 +31,21 @@ describe('content images service (native)', () => {
     globalThis.fetch = originalFetch;
   });
 
-  it('derives a sanitized filename from the URL path without query or traversal', () => {
-    expect(contentImageFileName(imageUrl)).toBe('trips-deriva-centro-cover.jpg');
+  it('derives a collision-resistant, readable filename from the full URL', () => {
+    expect(cachedName).toMatch(/^[a-z0-9]+-trips-deriva-centro-cover\.jpg$/);
     expect(
       contentImageFileName('https://api.example/media/public/themes/cover%20one.jpg#frag'),
-    ).toBe('cover_one.jpg');
-    expect(contentImageFileName('https://api.example/media/public/themes/..')).toBe('image');
+    ).toMatch(/-cover_one\.jpg$/);
+    expect(contentImageFileName('https://api.example/media/public/themes/..')).toMatch(/-image$/);
+    expect(
+      contentImageFileName('https://api.example/media/public/experiences/a/cover.jpg'),
+    ).not.toBe(contentImageFileName('https://api.example/media/public/experiences/b/cover.jpg'));
   });
 
   it('does not download an image already present in the native cache', async () => {
     (FileSystem.getInfoAsync as jest.Mock).mockResolvedValue({
       exists: true,
-      uri: 'file:///mock-documents/content-images/trips-deriva-centro-cover.jpg',
+      uri: cachedPath,
     });
 
     await cacheContentImage(imageUrl);
@@ -51,7 +57,7 @@ describe('content images service (native)', () => {
   it('caches a missing image and stores its ETag in the sidecar metadata', async () => {
     (FileSystem.getInfoAsync as jest.Mock).mockResolvedValue({ exists: false });
     (FileSystem.downloadAsync as jest.Mock).mockResolvedValue({
-      uri: 'file:///mock-documents/content-images/trips-deriva-centro-cover.jpg',
+      uri: cachedPath,
       status: 200,
       headers: { ETag: '"cover-etag-1"' },
     });
@@ -62,14 +68,23 @@ describe('content images service (native)', () => {
       'file:///mock-documents/content-images/',
       { intermediates: true },
     );
-    expect(FileSystem.downloadAsync).toHaveBeenCalledWith(
-      imageUrl,
-      'file:///mock-documents/content-images/trips-deriva-centro-cover.jpg',
-    );
+    expect(FileSystem.downloadAsync).toHaveBeenCalledWith(imageUrl, cachedPath);
     expect(FileSystem.writeAsStringAsync).toHaveBeenCalledWith(
-      'file:///mock-documents/content-images/trips-deriva-centro-cover.jpg.meta.json',
+      `${cachedPath}.meta.json`,
       JSON.stringify({ etag: '"cover-etag-1"' }),
     );
+  });
+
+  it('deletes the error body and rejects when the download answers a non-2xx status', async () => {
+    (FileSystem.getInfoAsync as jest.Mock).mockResolvedValue({ exists: false });
+    (FileSystem.downloadAsync as jest.Mock).mockResolvedValue({
+      uri: cachedPath,
+      status: 404,
+      headers: {},
+    });
+
+    await expect(cacheContentImage(imageUrl)).rejects.toThrow(/status 404/);
+    expect(FileSystem.deleteAsync).toHaveBeenCalledWith(cachedPath, { idempotent: true });
   });
 
   it('leaves the cached image untouched when revalidation answers 304', async () => {
@@ -98,19 +113,16 @@ describe('content images service (native)', () => {
       headers: new Headers({ etag: '"new-etag"' }),
     }) as typeof fetch;
     (FileSystem.downloadAsync as jest.Mock).mockResolvedValue({
-      uri: 'file:///mock-documents/content-images/trips-deriva-centro-cover.jpg',
+      uri: cachedPath,
       status: 200,
       headers: { ETag: '"new-etag"' },
     });
 
     await revalidateContentImage(imageUrl);
 
-    expect(FileSystem.downloadAsync).toHaveBeenCalledWith(
-      imageUrl,
-      'file:///mock-documents/content-images/trips-deriva-centro-cover.jpg',
-    );
+    expect(FileSystem.downloadAsync).toHaveBeenCalledWith(imageUrl, cachedPath);
     expect(FileSystem.writeAsStringAsync).toHaveBeenCalledWith(
-      'file:///mock-documents/content-images/trips-deriva-centro-cover.jpg.meta.json',
+      `${cachedPath}.meta.json`,
       JSON.stringify({ etag: '"new-etag"' }),
     );
   });

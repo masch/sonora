@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import { renderHook, act, waitFor } from '@testing-library/react-native';
 import { ApiError } from '@sonora/shared';
-import { useTermsCheck } from '@/hooks/use-terms-check';
+import { TERMS_CHECK_TIMEOUT_MS, useTermsCheck } from '@/hooks/use-terms-check';
 import * as storage from '@/storage/app-storage';
 import { ApiClient } from '@/services/api-client';
 import { AnalyticsService } from '@/services/analytics';
@@ -343,5 +343,25 @@ describe('useTermsCheck', () => {
 
     await new Promise((resolve) => setTimeout(resolve, 60));
     expect(result.current.status).toBe('checking');
+  });
+});
+
+describe('useTermsCheck — bounded request', () => {
+  it('resolves to offline_blocked when the terms request stalls', async () => {
+    jest.useFakeTimers();
+    try {
+      mockStorage.getAcceptedTermsVersion.mockResolvedValue(null);
+      mockApiClient.get.mockReturnValue(new Promise(() => {}));
+
+      const { result } = await renderHook(() => useTermsCheck());
+      await act(async () => {
+        jest.advanceTimersByTime(TERMS_CHECK_TIMEOUT_MS + 1);
+      });
+
+      expect(result.current.status).toBe('offline_blocked');
+      expect(result.current.isBlocking).toBe(true);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

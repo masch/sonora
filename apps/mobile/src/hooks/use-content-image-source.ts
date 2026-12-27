@@ -44,14 +44,16 @@ export function useContentImageSource(imageUrl?: string | null): ImageSourceProp
     let cancelled = false;
     const currentUrl = imageUrl;
 
-    async function resolveLocalUri() {
-      let localUri: string | null = null;
+    async function readLocalSource(url: string): Promise<string | null> {
       if (Platform.OS === 'web') {
-        const blob = await getCachedContentImageBlob(currentUrl);
-        if (blob) localUri = await blobToDataUrl(blob);
-      } else {
-        localUri = await getCachedContentImageUri(currentUrl);
+        const blob = await getCachedContentImageBlob(url);
+        return blob ? blobToDataUrl(blob) : null;
       }
+      return getCachedContentImageUri(url);
+    }
+
+    async function resolveLocalUri() {
+      const localUri = await readLocalSource(currentUrl);
       if (cancelled) return;
 
       if (!localUri) {
@@ -64,6 +66,11 @@ export function useContentImageSource(imageUrl?: string | null): ImageSourceProp
       if (isOnline) {
         try {
           await revalidateContentImage(currentUrl);
+          if (cancelled) return;
+          const refreshed = await readLocalSource(currentUrl);
+          if (!cancelled && refreshed && refreshed !== localUri) {
+            setCached({ imageUrl: currentUrl, uri: refreshed });
+          }
         } catch (err) {
           logger.warn('Failed to revalidate content image', currentUrl, err);
         }

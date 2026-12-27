@@ -166,14 +166,14 @@ export default function RootLayout() {
   if (!fontsReady || (!configAnswered && !configWaitExpired) || !termsSettled) {
     return (
       <ThemeProvider value={navTheme}>
-        <AnimatedSplashOverlay isReady={false} />
+        <AnimatedSplashOverlay key="startup-splash" isReady={false} />
       </ThemeProvider>
     );
   }
 
   return (
     <ThemeProvider value={navTheme}>
-      <AnimatedSplashOverlay isReady={true} />
+      <AnimatedSplashOverlay key="app-splash" isReady={true} />
       {!APP_CONFIG.isProduction && <StagingBadge />}
       <AudioPlayerBridge />
       {versionStatus === 'warn' && <UpdateWarningBanner />}

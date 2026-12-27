@@ -14,12 +14,18 @@ export function defaultExperienceCoverUrl(): string {
   return `${APP_CONFIG.apiBaseUrl}${DEFAULT_EXPERIENCE_COVER_PATH}`;
 }
 
+function urlHash(value: string): string {
+  let hash = 5381;
+  for (let i = 0; i < value.length; i += 1) {
+    hash = ((hash << 5) + hash + value.charCodeAt(i)) >>> 0;
+  }
+  return hash.toString(36);
+}
+
 /**
- * Local filename for a remote content image.
- *
- * Content images keep their descriptive bucket filename so the on-device cache
- * is readable while still being addressed by the URL (the name is derived from
- * the path, with no query string or hash).
+ * Local filename for a remote content image: a hash of the full URL plus its
+ * readable basename. Two paths that share `cover.jpg` still get distinct cache
+ * entries, and the descriptive name stays legible on disk.
  */
 export function contentImageFileName(imageUrl: string): string {
   const withoutQuery = imageUrl.split(/[?#]/, 1)[0] ?? '';
@@ -32,8 +38,8 @@ export function contentImageFileName(imageUrl: string): string {
     // Keep the raw segment when it is not valid percent-encoding.
   }
   const sanitized = decoded.replace(/[^a-zA-Z0-9._-]/g, '_');
-  if (!sanitized || sanitized === '.' || sanitized === '..') return 'image';
-  return sanitized;
+  const readable = !sanitized || sanitized === '.' || sanitized === '..' ? 'image' : sanitized;
+  return `${urlHash(imageUrl)}-${readable}`;
 }
 
 function nativeContentImagesDir(): string | null {
@@ -170,6 +176,13 @@ export async function cacheContentImage(imageUrl: string): Promise<void> {
     typeof result.status === 'number' &&
     (result.status < 200 || result.status >= 300)
   ) {
+    // downloadAsync writes the body before the status check; never keep an error
+    // body as if it were a cached image.
+    try {
+      await FileSystem.deleteAsync(targetUri, { idempotent: true });
+    } catch {
+      // Best effort cleanup; the failure below is the contract.
+    }
     throw new Error(`Content image download failed with status ${result.status}`);
   }
   const etag = headerValue(result?.headers, 'etag');

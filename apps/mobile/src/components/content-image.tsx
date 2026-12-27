@@ -11,6 +11,13 @@ type ContentImageProps = Omit<ComponentProps<typeof TwImage>, 'source'> & {
   imageUrl?: string | null;
 };
 
+function sourceUriOf(source: ComponentProps<typeof TwImage>['source']): string | null {
+  if (source && typeof source === 'object' && 'uri' in source && typeof source.uri === 'string') {
+    return source.uri;
+  }
+  return null;
+}
+
 /**
  * Renders a remote content image, preferring its offline-cached local copy.
  * Experiences without a cover, or whose cover fails to load, fall back to the
@@ -28,13 +35,16 @@ export function ContentImage({
 }: ContentImageProps) {
   const { t } = useAppTranslation();
   const fallbackUrl = defaultExperienceCoverUrl();
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const [failedSourceUri, setFailedSourceUri] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const primaryUrl = imageUrl && imageUrl !== fallbackUrl ? imageUrl : fallbackUrl;
   const primarySource = useContentImageSource(primaryUrl);
   const fallbackSource = useContentImageSource(fallbackUrl);
-  const showFallback = primaryUrl === fallbackUrl || failedUrl === primaryUrl;
+  const primaryUri = sourceUriOf(primarySource);
+  const showFallback =
+    primaryUrl === fallbackUrl || (primaryUri !== null && failedSourceUri === primaryUri);
   const source = showFallback ? fallbackSource : primarySource;
+  const renderedUri = sourceUriOf(source);
 
   const handleLoadStart: ContentImageProps['onLoadStart'] = () => {
     setLoading(true);
@@ -50,7 +60,11 @@ export function ContentImage({
   };
   const handleError: ContentImageProps['onError'] = (event) => {
     setLoading(false);
-    if (primaryUrl !== fallbackUrl) setFailedUrl(primaryUrl);
+    // Only a failure of the primary image switches to the fallback; a fallback
+    // failure must not loop back into retrying the primary.
+    if (primaryUrl !== fallbackUrl && !showFallback) {
+      setFailedSourceUri(renderedUri ?? primaryUrl);
+    }
     onError?.(event);
   };
 

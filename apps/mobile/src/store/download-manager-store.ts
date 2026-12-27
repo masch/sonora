@@ -4,7 +4,7 @@ import { create } from 'zustand';
 
 import { AnalyticsService } from '@/services/analytics';
 import { ApiClient } from '@/services/api-client';
-import { cacheContentImage } from '@/services/content-images';
+import { cacheContentImage, defaultExperienceCoverUrl } from '@/services/content-images';
 import {
   nativeExperienceAudioUri,
   nativeExperienceDir,
@@ -115,15 +115,42 @@ interface ActiveDownload {
 // and leave the cancelled entry untouched.
 const activeDownloads = new Map<string, ActiveDownload>();
 
-// Content images are supplementary to the audio download: a cover that cannot
-// be cached logs a warning and never fails or delays the audio's success.
-async function cacheDownloadImage(imageUrl: string | null | undefined): Promise<void> {
-  if (!imageUrl) return;
+export const IMAGE_CACHE_TIMEOUT_MS = 5000;
+
+// Content images are supplementary to the audio download: a cover that cannot be
+// cached, or that stalls past the deadline, logs a warning and never fails or
+// blocks the audio's success.
+async function cacheImageWithTimeout(imageUrl: string): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    await cacheContentImage(imageUrl);
+    await Promise.race([
+      cacheContentImage(imageUrl),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error('image cache timed out')),
+          IMAGE_CACHE_TIMEOUT_MS,
+        );
+      }),
+    ]);
   } catch (err) {
     logger.warn('Failed to cache content image for download', imageUrl, err);
+  } finally {
+    if (timer) clearTimeout(timer);
   }
+}
+
+function cacheDefaultCover(): void {
+  // Independent, best effort: an experience whose remote cover fails offline still
+  // needs the default cover cached. Never awaited by the audio download.
+  void cacheContentImage(defaultExperienceCoverUrl()).catch((err) => {
+    logger.warn('Failed to cache default cover for download', err);
+  });
+}
+
+async function cacheDownloadImage(imageUrl: string | null | undefined): Promise<void> {
+  cacheDefaultCover();
+  if (!imageUrl) return;
+  await cacheImageWithTimeout(imageUrl);
 }
 
 async function performFileDownload(

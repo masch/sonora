@@ -365,6 +365,46 @@ describe('GET /media/public/:key', () => {
     expect(res.headers.get('cache-control')).toBe('public, max-age=0, must-revalidate');
   });
 
+  it('keeps a quoted entity-tag with commas as one candidate (not a wildcard)', async () => {
+    const key = 'experiences/covers/trips-deriva-centro-cover.jpg';
+    const bytes = new Uint8Array([0xff, 0xd8, 0xff]);
+    const { bucket } = publicBucket({
+      [key]: { bytes, contentType: 'image/jpeg', etag: '"cover-etag"' },
+    });
+
+    const res = await app.fetch(
+      new Request(`${PRODUCTION_ORIGIN}/media/public/${key}`, {
+        headers: { 'If-None-Match': '"old,*,tag"' },
+      }),
+      { PUBLIC_BUCKET: bucket } as never,
+    );
+
+    expect(res.status).toBe(200);
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(bytes);
+  });
+
+  it('serves the rewritten style instead of 304 when If-None-Match matches its stored etag', async () => {
+    const { bucket } = publicBucket({ 'styles/v7.json': storedJson(PUBLISHED_STYLE) });
+    const env = { PUBLIC_BUCKET: bucket, MAP_ARTIFACT_VERSION: 'v7' } as never;
+    const first = await app.fetch(
+      new Request(`${STAGING_ORIGIN}/media/public/styles/v7.json`),
+      env,
+    );
+    const etag = first.headers.get('etag');
+    expect(etag).toBeTruthy();
+
+    const res = await app.fetch(
+      new Request(`${STAGING_ORIGIN}/media/public/styles/v7.json`, {
+        headers: { 'If-None-Match': etag! },
+      }),
+      env,
+    );
+    const body = (await res.json()) as typeof PUBLISHED_STYLE;
+
+    expect(res.status).toBe(200);
+    expect(body.glyphs).toBe(`${STAGING_ORIGIN}${mapGlyphsPath()}`);
+  });
+
   it('serves the object when If-None-Match does not match', async () => {
     const key = 'experiences/covers/trips-deriva-centro-cover.jpg';
     const bytes = new Uint8Array([0xff, 0xd8, 0xff]);
