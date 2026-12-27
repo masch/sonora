@@ -127,12 +127,12 @@ describe('TermsModal', () => {
       return true;
     });
 
-    const { getByTestId, findByText } = await render(
+    const { getByTestId, findByTestId } = await render(
       <TermsModal visible={true} terms={mockTerms} onAccept={onAccept} onRetry={jest.fn()} />,
     );
 
     const pressPromise = fireEvent.press(getByTestId('terms-accept-button'));
-    const indicator = await findByText('terms.accepting');
+    const indicator = await findByTestId('terms-accept-button-spinner');
     expect(indicator).toBeTruthy();
     await pressPromise;
   });
