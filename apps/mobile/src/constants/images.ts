@@ -4,8 +4,6 @@
 
 export const SONORA_LOGO = require('@/assets/images/sonora/logo.png');
 export const SONORA_LOGO_STAGING = require('@/assets/images/sonora/logo.png');
-export const SONORA_BANNER_BG = require('@/assets/images/sonora/banner-fondo-logo-1.png');
-export const SONORA_MAIN_BG = require('@/assets/images/sonora/fondo-recorridos-sec-1.png');
 export const SONORA_HOME_BG = require('@/assets/images/sonora/home-background.jpg');
 export const SONORA_TRIP_BG = require('@/assets/images/sonora/trips-background.jpg');
 export const SONORA_TRACKS_BG = require('@/assets/images/sonora/tracks-background.jpg');

@@ -1,5 +1,5 @@
 import { Icon } from '@/components/icon';
-import { SONORA_BANNER_BG, SONORA_LOGO } from '@/constants/images';
+import { SONORA_LOGO } from '@/constants/images';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { TwView } from '@/tw';
 import { TwImage } from '@/tw/image';
@@ -9,12 +9,6 @@ export function TopBanner() {
 
   return (
     <TwView className="relative w-full h-48 overflow-hidden items-center justify-center bg-zinc-950">
-      <TwImage
-        source={SONORA_BANNER_BG}
-        className="absolute inset-0 w-full h-full"
-        contentFit="cover"
-        alt=""
-      />
       <TwView className="size-40 items-center justify-center z-10">
         <TwImage source={SONORA_LOGO} className="w-full h-full" contentFit="contain" alt="" />
       </TwView>

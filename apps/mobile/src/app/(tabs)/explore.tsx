@@ -24,11 +24,8 @@ import { useOfflineGeofence } from '@/hooks/use-offline-geofence';
 import { useTrackDownload } from '@/hooks/use-track-download';
 import { Button } from '@/components/ui/button';
 import { TwView } from '@/tw';
-import { TwImage } from '@/tw/image';
 import { logger } from '@/utils/logger';
 import { useCallback, useEffect, useRef, useState } from 'react';
-
-import { SONORA_MAIN_BG } from '@/constants/images';
 
 // Web: fixed padding below the horizontal tab bar via Tailwind spacing
 const CONTENT_PADDING = 'pb-6';
@@ -199,8 +196,6 @@ export default function ExploreScreen() {
           className="relative flex-1 gap-4 p-4"
           style={Platform.OS === 'ios' ? { paddingBottom: TAB_BAR_INSET } : undefined}
         >
-          <TwImage source={SONORA_MAIN_BG} className="absolute inset-0" contentFit="cover" alt="" />
-
           {/* Main Card */}
           <TwView className="w-full card-container-solid p-6 rounded-[24px] shadow-md backdrop-blur-md gap-4 z-10">
             <TwView className="items-center justify-center gap-4 py-4">

@@ -1,5 +1,6 @@
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import SettingsScreen from '@/app/(tabs)/settings';
@@ -59,5 +60,25 @@ describe('Settings screen', () => {
     expect(getByText('1.0.0')).toBeTruthy();
     expect(getByText('Terms of Service')).toBeTruthy();
     expect(getByText('Privacy Policy')).toBeTruthy();
+  });
+});
+
+describe('Settings screen interactions', () => {
+  it('toggles notifications and opens the legal links', async () => {
+    const openSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined as never);
+
+    const view = await render(<SettingsScreen />);
+    const toggle = view.getByTestId('notifications-toggle');
+    expect(toggle.props.accessibilityState).toEqual({ checked: true });
+    await fireEvent.press(toggle);
+    expect(view.getByTestId('notifications-toggle').props.accessibilityState).toEqual({
+      checked: false,
+    });
+
+    await fireEvent.press(view.getByTestId('terms-button'));
+    await fireEvent.press(view.getByTestId('privacy-button'));
+    expect(openSpy).toHaveBeenCalledWith('https://sonora.lat/terms');
+    expect(openSpy).toHaveBeenCalledWith('https://sonora.lat/privacy');
+    openSpy.mockRestore();
   });
 });
