@@ -13,6 +13,7 @@ Bulk offline download for themes in `somos-raices` and `umepay-archivos`.
 - T1 | S1 | worker | Enforce geofence gating on the theme bulk download (prompt accept path) using the same blocked/warning semantics as the per-track download.
 - T2 | S1 | worker | Address CodeRabbit review findings on PR #742: bound size probes, geofence-gate retries, gate the status modal to the focused theme route, check cancellation before starting the native download, and release blob URLs from cancelled web attempts.
 - T3 | S1 | worker | Unify geofence prerequisite logic in one shared module so detail playback guard and theme bulk download (and future restrictions) use a single implementation.
+- T4 | S1 | inline | Unify track storage paths and web cache keys in one shared module used by download store, download hook and theme download checks.
 
 ## Log
 

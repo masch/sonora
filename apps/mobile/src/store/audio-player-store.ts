@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { create } from 'zustand';
 
 import { AnalyticsService } from '@/services/analytics';
+import { trackIdFromLocalUri } from '@/services/track-storage';
 import { logger } from '@/utils/logger';
 
 export type PlayerStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'stopped' | 'error';
@@ -121,14 +122,8 @@ export function getTrackIdFromUri(uri: string | null): string {
   if (!uri) return 'unknown';
 
   // For local cached files, the track ID is the parent directory name: /tracks/{trackId}/audio.mp3
-  if (uri.includes('/tracks/')) {
-    const parts = uri.split('/tracks/');
-    const afterTracks = parts[1];
-    if (afterTracks) {
-      const trackId = afterTracks.split('/')[0];
-      if (trackId) return trackId;
-    }
-  }
+  const localTrackId = trackIdFromLocalUri(uri);
+  if (localTrackId) return localTrackId;
 
   const parts = uri.split('/');
   const lastPart = parts[parts.length - 1] || 'unknown';

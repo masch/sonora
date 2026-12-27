@@ -2,6 +2,11 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
 
 import { ApiClient } from '@/services/api-client';
+import {
+  nativeTrackAudioUri,
+  WEB_AUDIO_CACHE_NAME,
+  webTrackCacheKey,
+} from '@/services/track-storage';
 
 /**
  * Themes that offer the "download all" prompt when their list opens.
@@ -15,20 +20,10 @@ export function isBulkDownloadTheme(themeKey?: string | null): boolean {
   );
 }
 
-const WEB_CACHE_NAME = 'sonora-audio-cache';
-
-function webCacheKey(trackId: string): string {
-  return `https://sonora.local/tracks/${trackId}`;
-}
-
-function nativeTrackDir(trackId: string): string {
-  return `${FileSystem.documentDirectory}tracks/${trackId}/`;
-}
-
 async function openWebCache(): Promise<Cache | null> {
   if (typeof caches === 'undefined') return null;
   try {
-    return await caches.open(WEB_CACHE_NAME);
+    return await caches.open(WEB_AUDIO_CACHE_NAME);
   } catch {
     return null;
   }
@@ -42,14 +37,14 @@ export async function isTrackStoredOnDevice(trackId: string): Promise<boolean> {
     const cache = await openWebCache();
     if (!cache) return false;
     try {
-      return Boolean(await cache.match(webCacheKey(trackId)));
+      return Boolean(await cache.match(webTrackCacheKey(trackId)));
     } catch {
       return false;
     }
   }
 
   try {
-    const info = await FileSystem.getInfoAsync(`${nativeTrackDir(trackId)}audio.mp3`);
+    const info = await FileSystem.getInfoAsync(nativeTrackAudioUri(trackId));
     return info.exists;
   } catch {
     return false;

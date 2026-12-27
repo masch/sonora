@@ -4,6 +4,13 @@ import { create } from 'zustand';
 
 import { AnalyticsService } from '@/services/analytics';
 import { ApiClient } from '@/services/api-client';
+import {
+  nativeTrackAudioUri,
+  nativeTrackDir,
+  nativeTrackMetadataUri,
+  WEB_AUDIO_CACHE_NAME,
+  webTrackCacheKey,
+} from '@/services/track-storage';
 import { getDeviceId } from '@/storage/app-storage';
 import { logger } from '@/utils/logger';
 import type { TranslationKeys } from '@/i18n/types';
@@ -111,8 +118,8 @@ async function performFileDownload(
   onCancelable: (cancel: () => void) => void,
   isCancelled: () => boolean,
 ): Promise<{ localUri: string }> {
-  const parentDir = `${FileSystem.documentDirectory}tracks/${trackId}/`;
-  const targetUri = `${parentDir}audio.mp3`;
+  const parentDir = nativeTrackDir(trackId);
+  const targetUri = nativeTrackAudioUri(trackId);
 
   // Ensure directory exists
   await FileSystem.makeDirectoryAsync(parentDir, { intermediates: true });
@@ -156,7 +163,7 @@ async function performFileDownload(
 
   if (etag) {
     try {
-      const metadataUri = `${parentDir}metadata.json`;
+      const metadataUri = nativeTrackMetadataUri(trackId);
       await FileSystem.writeAsStringAsync(metadataUri, JSON.stringify({ etag, url }));
     } catch (err) {
       logger.error('Failed to write metadata for track', trackId, err);
@@ -178,8 +185,8 @@ async function performWebDownload(
   // re-check the Cache API before touching the network.
   if (typeof caches !== 'undefined') {
     try {
-      const cache = await caches.open('sonora-audio-cache');
-      const cacheKey = `https://sonora.local/tracks/${trackId}`;
+      const cache = await caches.open(WEB_AUDIO_CACHE_NAME);
+      const cacheKey = webTrackCacheKey(trackId);
       const cached = await cache.match(cacheKey);
       if (cached) {
         const blob = await cached.blob();
@@ -209,7 +216,7 @@ async function performWebDownload(
     return { localUri };
   }
 
-  const cache = await caches.open('sonora-audio-cache');
+  const cache = await caches.open(WEB_AUDIO_CACHE_NAME);
   const contentLength = response.headers.get('content-length');
   const total = contentLength ? parseInt(contentLength, 10) : 0;
 
@@ -246,7 +253,7 @@ async function performWebDownload(
       ...(etag ? { 'x-audio-etag': etag } : {}),
     },
   });
-  const cacheKey = `https://sonora.local/tracks/${trackId}`;
+  const cacheKey = webTrackCacheKey(trackId);
   try {
     await cache.put(cacheKey, cachedResponse);
   } catch (err) {

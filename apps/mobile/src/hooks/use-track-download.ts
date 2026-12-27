@@ -6,6 +6,12 @@ import { ApiClient } from '@/services/api-client';
 import { useDownloadManagerStore } from '@/store/download-manager-store';
 import type { DownloadEntry as StoreDownloadEntry } from '@/store/download-manager-store';
 import { logger } from '@/utils/logger';
+import {
+  nativeTrackAudioUri,
+  nativeTrackMetadataUri,
+  WEB_AUDIO_CACHE_NAME,
+  webTrackCacheKey,
+} from '@/services/track-storage';
 import { useAudioPlayerStore } from '@/store/audio-player-store';
 import { useNetworkStatus } from '@/hooks/use-network-status';
 
@@ -20,7 +26,7 @@ export interface TrackDownloadState {
 
 const getTargetUri = (trackId: string | null) => {
   if (!trackId) return null;
-  return `${FileSystem.documentDirectory}tracks/${trackId}/audio.mp3`;
+  return nativeTrackAudioUri(trackId);
 };
 
 interface LocalCache {
@@ -139,8 +145,8 @@ export function useTrackDownload(
       if (Platform.OS === 'web') {
         if (typeof caches !== 'undefined') {
           try {
-            const cache = await caches.open('sonora-audio-cache');
-            const cacheKey = `https://sonora.local/tracks/${currentTrackId}`;
+            const cache = await caches.open(WEB_AUDIO_CACHE_NAME);
+            const cacheKey = webTrackCacheKey(currentTrackId);
             const cachedResponse = await cache.match(cacheKey);
             if (cachedResponse) {
               const blob = await cachedResponse.blob();
@@ -159,7 +165,7 @@ export function useTrackDownload(
             const info = await FileSystem.getInfoAsync(targetUri);
             if (info.exists) {
               localUri = info.uri;
-              const metadataUri = `${FileSystem.documentDirectory}tracks/${currentTrackId}/metadata.json`;
+              const metadataUri = nativeTrackMetadataUri(currentTrackId);
               const metaInfo = await FileSystem.getInfoAsync(metadataUri);
               if (metaInfo.exists) {
                 const content = await FileSystem.readAsStringAsync(metadataUri);
@@ -213,8 +219,8 @@ export function useTrackDownload(
                 // Delete local cache files due to ETag mismatch
                 if (Platform.OS === 'web') {
                   if (typeof caches !== 'undefined') {
-                    const cache = await caches.open('sonora-audio-cache');
-                    const cacheKey = `https://sonora.local/tracks/${currentTrackId}`;
+                    const cache = await caches.open(WEB_AUDIO_CACHE_NAME);
+                    const cacheKey = webTrackCacheKey(currentTrackId);
                     await cache.delete(cacheKey);
                   }
                 } else {
@@ -224,7 +230,7 @@ export function useTrackDownload(
                     if (info.exists) {
                       await FileSystem.deleteAsync(targetUri);
                     }
-                    const metadataUri = `${FileSystem.documentDirectory}tracks/${currentTrackId}/metadata.json`;
+                    const metadataUri = nativeTrackMetadataUri(currentTrackId);
                     const metaInfo = await FileSystem.getInfoAsync(metadataUri);
                     if (metaInfo.exists) {
                       await FileSystem.deleteAsync(metadataUri);
@@ -294,8 +300,8 @@ export function useTrackDownload(
       setLocalCache(null);
       if (typeof caches !== 'undefined') {
         try {
-          const cache = await caches.open('sonora-audio-cache');
-          const cacheKey = `https://sonora.local/tracks/${trackId}`;
+          const cache = await caches.open(WEB_AUDIO_CACHE_NAME);
+          const cacheKey = webTrackCacheKey(trackId);
           await cache.delete(cacheKey);
         } catch (err: unknown) {
           const msg = err instanceof Error ? err.message : 'Failed to delete web cache';
