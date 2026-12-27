@@ -1,4 +1,5 @@
-import { Icon, type GenericIconName } from '@/components/icon';
+import { type GenericIconName } from '@/components/icon';
+import LoadingView from '@/components/loading-view';
 import { ThemedText } from '@/components/themed-text';
 import { type ExperienceFormat } from '@/data/experiences';
 import { useAudioRewind } from '@/hooks/use-audio-rewind';
@@ -65,44 +66,6 @@ function resolveActionIcon({
   return 'play';
 }
 
-function InstructionsLoadingCard({
-  colors,
-  title,
-}: {
-  colors: ReturnType<typeof useThemeColors>;
-  title: string;
-}) {
-  const { t } = useAppTranslation();
-
-  return (
-    <TwView
-      className="rounded-[24px] p-5 opacity-70"
-      style={{ backgroundColor: colors.homeInstructionsBg }}
-      testID="home-audio-player-loading"
-    >
-      <TwView className="flex-row items-start gap-4">
-        <TwView className="pt-1">
-          <Icon name="play" size={28} tintColor={colors.homeCardText} />
-        </TwView>
-        <TwView className="flex-1">
-          <ThemedText
-            className="text-lg font-extrabold leading-tight"
-            style={{ color: colors.homeCardText }}
-          >
-            {title}
-          </ThemedText>
-          <ThemedText
-            className="text-sm font-semibold mt-0.5"
-            style={{ color: colors.homeCardSubtext }}
-          >
-            {t('components.mediaControls.statusLoading')}
-          </ThemedText>
-        </TwView>
-      </TwView>
-    </TwView>
-  );
-}
-
 export function HomeAudioPlayer({ format }: HomeAudioPlayerProps) {
   const { t } = useAppTranslation();
   const colors = useThemeColors();
@@ -110,15 +73,15 @@ export function HomeAudioPlayer({ format }: HomeAudioPlayerProps) {
   const refetchConfig = useRemoteConfigStore((state) => state.refetch);
   const resolved = configLoading ? null : instructions;
   const audioUrl = resolved?.audioUrl ?? null;
-  const trackId = resolved?.slug ?? null;
+  const experienceId = resolved?.slug ?? null;
 
   const playOnDownloadCompleteRef = useRef(false);
   const rewind = useAudioRewind();
 
-  const download = useTrackDownload(trackId, audioUrl, t('home.instructionsName'));
+  const download = useTrackDownload(experienceId, audioUrl, t('home.instructionsName'));
   const player = useImmersionPlayer(download.localAudioUri, {
     title: t('home.instructionsName'),
-    id: trackId ?? undefined,
+    id: experienceId ?? undefined,
   });
 
   // Auto-play when download completes if requested by user
@@ -178,7 +141,21 @@ export function HomeAudioPlayer({ format }: HomeAudioPlayerProps) {
   // Loading card after every hook, so hook order stays stable across the
   // loading -> ready transition.
   if (configLoading) {
-    return <InstructionsLoadingCard colors={colors} title={t('home.instructionsName')} />;
+    return (
+      <TwView
+        className="rounded-[24px] p-5 opacity-70"
+        style={{ backgroundColor: colors.homeInstructionsBg }}
+        testID="home-audio-player-loading"
+      >
+        <ThemedText
+          className="text-lg font-extrabold leading-tight"
+          style={{ color: colors.homeCardText }}
+        >
+          {t('home.instructionsName')}
+        </ThemedText>
+        <LoadingView message={t('components.mediaControls.statusLoading')} />
+      </TwView>
+    );
   }
 
   // The config request failed without a cache: a distinct state with a retry,

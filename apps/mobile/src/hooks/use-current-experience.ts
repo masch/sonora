@@ -1,6 +1,6 @@
 import {
   useAudioPlayerStore,
-  getTrackIdFromUri,
+  getExperienceIdFromUri,
   cleanExperienceId,
   type PlayerStatus,
   type ExperienceAudioMetadata,
@@ -19,9 +19,9 @@ export function useCurrentExperience(): CurrentExperience {
   const status = useAudioPlayerStore((s) => s.status);
   const currentMetadata = useAudioPlayerStore((s) => s.currentMetadata);
 
-  const playingTrackId = currentUri ? getTrackIdFromUri(currentUri) : null;
+  const playingExperienceId = currentUri ? getExperienceIdFromUri(currentUri) : null;
   const cleanPlayingId =
-    currentMetadata?.id || currentMetadata?.slug || cleanExperienceId(playingTrackId);
+    currentMetadata?.id || currentMetadata?.slug || cleanExperienceId(playingExperienceId);
 
   return {
     experienceId: cleanPlayingId,

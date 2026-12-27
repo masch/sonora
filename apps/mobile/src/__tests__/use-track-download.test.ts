@@ -28,7 +28,7 @@ describe('useTrackDownload (refactored — download store integration)', () => {
     });
   });
 
-  it('returns idle initial state when trackId is null', async () => {
+  it('returns idle initial state when experienceId is null', async () => {
     const { result } = await renderHook(() => useTrackDownload(null, null, 'unknown'));
 
     expect(result.current.status).toBe('idle');
@@ -39,7 +39,7 @@ describe('useTrackDownload (refactored — download store integration)', () => {
     expect(typeof result.current.deleteTrackLocal).toBe('function');
   });
 
-  it('returns idle when trackId is provided but no store entry exists', async () => {
+  it('returns idle when experienceId is provided but no store entry exists', async () => {
     const { result } = await renderHook(() =>
       useTrackDownload('track-1', 'https://example.com/audio.mp3', 'Track 1'),
     );

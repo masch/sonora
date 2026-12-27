@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import { useAppTranslation } from '@/hooks/use-translation';
 import { useConfirm } from '@/hooks/use-confirm';
 import { useRemoteConfigStore } from '@/store/remote-config-store';
+import { geofenceVerdict } from '@/utils/experience-geofence';
 
 interface UseGeofencePlaybackGuardProps {
   isNearStart: boolean;
@@ -17,8 +18,15 @@ export function useGeofencePlaybackGuard({
   const [showGeofenceBlockedAlert, setShowGeofenceBlockedAlert] = useState(false);
 
   const bypassGeofence = useRemoteConfigStore((s) => s.config.geofence.bypassGeofence);
-  const isPlaybackBlocked = !isNearStart && !isBypassable && !bypassGeofence;
-  const showBypassWarning = !isNearStart && isBypassable && !bypassGeofence;
+  const verdict = geofenceVerdict({
+    canListen: isNearStart,
+    isBypassable,
+    bypassGeofence,
+    requiredRadiusMeters: 0,
+    distanceMeters: null,
+  });
+  const isPlaybackBlocked = verdict.kind === 'blocked';
+  const showBypassWarning = verdict.kind === 'warning';
 
   const guardAction = useCallback(
     async (action: () => void) => {

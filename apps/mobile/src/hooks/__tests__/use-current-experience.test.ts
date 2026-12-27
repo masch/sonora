@@ -41,7 +41,7 @@ describe('useCurrentExperience', () => {
   it('returns active experience status and metadata when playing', async () => {
     (useAudioPlayerStore as unknown as jest.Mock).mockImplementation((selector) =>
       selector({
-        currentUri: 'file:///var/mobile/tracks/track-123/audio.mp3',
+        currentUri: 'file:///var/mobile/experiences/track-123/audio.mp3',
         status: 'playing',
         currentMetadata: { title: 'Test Track', id: '123' },
       }),
@@ -60,7 +60,7 @@ describe('useCurrentExperience', () => {
   it('normalizes trip ID prefixes', async () => {
     (useAudioPlayerStore as unknown as jest.Mock).mockImplementation((selector) =>
       selector({
-        currentUri: 'file:///var/mobile/tracks/trip-456/audio.mp3',
+        currentUri: 'file:///var/mobile/experiences/trip-456/audio.mp3',
         status: 'playing',
         currentMetadata: { title: 'Test Trip', id: '456' },
       }),
