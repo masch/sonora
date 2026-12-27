@@ -58,23 +58,40 @@ export async function isTrackStoredOnDevice(trackId: string): Promise<boolean> {
 
 const sizeCache = new Map<string, number>();
 
+const SIZE_PROBE_TIMEOUT_MS = 5000;
+
 /**
  * Total size of an audio URL, read with a one-byte Range request.
  *
  * `Content-Range: bytes 0-0/<total>` carries the full object size; a server that
- * ignores Range answers 200 with the total in `Content-Length`. A failed probe
- * returns null instead of guessing from duration or bitrate.
+ * ignores Range answers 200 with the total in `Content-Length`. A failed or
+ * stalled probe returns null instead of guessing from duration or bitrate;
+ * the request is aborted after `SIZE_PROBE_TIMEOUT_MS` so one silent server
+ * never keeps the download prompt hidden.
  */
 export async function fetchTrackSizeBytes(url: string): Promise<number | null> {
   if (!url) return null;
   const cached = sizeCache.get(url);
   if (cached !== undefined) return cached;
 
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      controller?.abort();
+      reject(new Error('Size probe timed out'));
+    }, SIZE_PROBE_TIMEOUT_MS);
+  });
+
   try {
-    const response = await ApiClient.fetchWithDeviceId(url, {
-      method: 'GET',
-      headers: { Range: 'bytes=0-0' },
-    });
+    const response = await Promise.race([
+      ApiClient.fetchWithDeviceId(url, {
+        method: 'GET',
+        headers: { Range: 'bytes=0-0' },
+        ...(controller ? { signal: controller.signal } : {}),
+      }),
+      timeout,
+    ]);
 
     if (!response.ok && response.status !== 206) return null;
 
@@ -94,5 +111,7 @@ export async function fetchTrackSizeBytes(url: string): Promise<number | null> {
     return total;
   } catch {
     return null;
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }

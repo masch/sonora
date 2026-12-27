@@ -1,5 +1,7 @@
+import { useIsFocused } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 
+import { GeofenceBlockedModal } from '@/components/geofence-blocked-modal';
 import { ThemedText } from '@/components/themed-text';
 import { BottomModal } from '@/components/ui/bottom-modal';
 import { Button } from '@/components/ui/button';
@@ -175,6 +177,7 @@ export function ThemeBulkDownload({ themeKey, tracks }: ThemeBulkDownloadProps) 
 
 function ThemeBulkDownloadContent({ tracks }: { tracks: ThemeDownloadTrack[] }) {
   const { t, language } = useAppTranslation();
+  const isFocused = useIsFocused();
   const downloads = useDownloadManagerStore((state) => state.downloads);
   const coords = useLocationStore((state) => state.coords);
   const config = useRemoteConfigStore((state) => state.config);
@@ -185,6 +188,10 @@ function ThemeBulkDownloadContent({ tracks }: { tracks: ThemeDownloadTrack[] }) 
   const [started, setStarted] = useState(false);
   const [failedDismissed, setFailedDismissed] = useState(false);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [blockedGeofence, setBlockedGeofence] = useState<{
+    requiredRadiusMeters: number;
+    distanceMeters: number | null;
+  } | null>(null);
   const [sizes, setSizes] = useState<Record<string, number | null>>({});
   const [probedIds, setProbedIds] = useState<string | null>(null);
 
@@ -262,22 +269,38 @@ function ThemeBulkDownloadContent({ tracks }: { tracks: ThemeDownloadTrack[] }) 
     setFailedDismissed(false);
   };
 
-  const accept = () => {
-    const verdict = geofenceVerdict;
-    if (verdict.kind === 'blocked') return;
-    if (verdict.kind === 'warning') {
-      void confirm({
-        title: t('experiences.warnings.locationAlertTitle'),
-        message: t('experiences.warnings.locationAlertMessage'),
-        confirmLabel: t('experiences.warnings.continue'),
-        cancelLabel: t('experiences.warnings.cancel'),
-      }).then((ok) => {
-        if (ok) completeAccept();
+  const completeRetry = () => {
+    enqueueTracks(groups.failed);
+    setStarted(true);
+    setFailedDismissed(false);
+  };
+
+  const confirmBypass = () =>
+    confirm({
+      title: t('experiences.warnings.locationAlertTitle'),
+      message: t('experiences.warnings.locationAlertMessage'),
+      confirmLabel: t('experiences.warnings.continue'),
+      cancelLabel: t('experiences.warnings.cancel'),
+    });
+
+  const runWithGeofence = (verdict: GeofenceVerdict, run: () => void) => {
+    if (verdict.kind === 'blocked') {
+      setBlockedGeofence({
+        requiredRadiusMeters: verdict.requiredRadiusMeters,
+        distanceMeters: verdict.distanceMeters,
       });
       return;
     }
-    completeAccept();
+    if (verdict.kind === 'warning') {
+      void confirmBypass().then((ok) => {
+        if (ok) run();
+      });
+      return;
+    }
+    run();
   };
+
+  const accept = () => runWithGeofence(geofenceVerdict, completeAccept);
 
   const dismiss = () => setDismissed(true);
 
@@ -286,11 +309,8 @@ function ThemeBulkDownloadContent({ tracks }: { tracks: ThemeDownloadTrack[] }) 
     cancelInProgressTracks(groups.inProgress, downloads);
   };
 
-  const retryFailed = () => {
-    setFailedDismissed(false);
-    enqueueTracks(groups.failed);
-    setStarted(true);
-  };
+  const retryFailed = () =>
+    runWithGeofence(evaluateGeofence(groups.failed, coords, config), completeRetry);
 
   return (
     <>
@@ -309,7 +329,7 @@ function ThemeBulkDownloadContent({ tracks }: { tracks: ThemeDownloadTrack[] }) 
         />
       )}
 
-      {showStatus && !cancelConfirmVisible && (
+      {showStatus && isFocused && !cancelConfirmVisible && (
         <ThemeDownloadStatus
           tracks={tracks}
           downloads={downloads}
@@ -328,10 +348,19 @@ function ThemeBulkDownloadContent({ tracks }: { tracks: ThemeDownloadTrack[] }) 
         />
       )}
 
-      {cancelConfirmVisible && (
+      {cancelConfirmVisible && isFocused && (
         <ThemeDownloadCancelConfirmation
           onConfirm={cancelAll}
           onDismiss={() => setConfirmingCancel(false)}
+        />
+      )}
+
+      {blockedGeofence && (
+        <GeofenceBlockedModal
+          visible
+          onDismiss={() => setBlockedGeofence(null)}
+          requiredRadiusMeters={blockedGeofence.requiredRadiusMeters}
+          distanceMeters={blockedGeofence.distanceMeters}
         />
       )}
 

@@ -84,6 +84,17 @@ function revokeWebObjectUrl(trackId: string): void {
   }
 }
 
+// Frees the URL a specific attempt created without touching a newer attempt's
+// URL for the same track (the registry maps each track to its latest URL).
+function releaseWebObjectUrl(trackId: string, url: string): void {
+  if (webObjectUrlRegistry.get(trackId) === url) {
+    webObjectUrlRegistry.delete(trackId);
+  }
+  if (typeof URL.revokeObjectURL === 'function') {
+    URL.revokeObjectURL(url);
+  }
+}
+
 interface ActiveDownload {
   cancel: () => void;
 }
@@ -98,14 +109,17 @@ async function performFileDownload(
   url: string,
   onProgress: (progress: number) => void,
   onCancelable: (cancel: () => void) => void,
+  isCancelled: () => boolean,
 ): Promise<{ localUri: string }> {
   const parentDir = `${FileSystem.documentDirectory}tracks/${trackId}/`;
   const targetUri = `${parentDir}audio.mp3`;
 
   // Ensure directory exists
   await FileSystem.makeDirectoryAsync(parentDir, { intermediates: true });
+  if (isCancelled()) throw new Error('download cancelled');
 
   const deviceId = await getDeviceId();
+  if (isCancelled()) throw new Error('download cancelled');
 
   // Perform download
   const resumable = FileSystem.createDownloadResumable(
@@ -120,10 +134,12 @@ async function performFileDownload(
       onProgress(Math.floor(pct));
     },
   );
+  if (isCancelled()) throw new Error('download cancelled');
   onCancelable(() => {
     void resumable.cancelAsync?.().catch(() => {});
   });
   const result = await resumable.downloadAsync();
+  if (isCancelled()) throw new Error('download cancelled');
 
   if (!result || !result.uri) {
     throw new DownloadError('errors.downloadWriteFailed');
@@ -231,7 +247,12 @@ async function performWebDownload(
     },
   });
   const cacheKey = `https://sonora.local/tracks/${trackId}`;
-  await cache.put(cacheKey, cachedResponse);
+  try {
+    await cache.put(cacheKey, cachedResponse);
+  } catch (err) {
+    releaseWebObjectUrl(trackId, localUri);
+    throw err;
+  }
 
   return { localUri };
 }
@@ -263,11 +284,21 @@ async function performDownload(trackId: string, url: string, title: string) {
   try {
     const { localUri } = isWeb
       ? await performWebDownload(trackId, url, onProgress, controller?.signal)
-      : await performFileDownload(trackId, url, onProgress, (cancel) => {
-          cancelNative = cancel;
-        });
+      : await performFileDownload(
+          trackId,
+          url,
+          onProgress,
+          (cancel) => {
+            if (cancelled) return;
+            cancelNative = cancel;
+          },
+          () => cancelled,
+        );
 
-    if (!isCurrent()) return;
+    if (!isCurrent()) {
+      if (isWeb) releaseWebObjectUrl(trackId, localUri);
+      return;
+    }
     useDownloadManagerStore.getState()._completeDownload(trackId, localUri);
   } catch (err: unknown) {
     if (!isCurrent()) return;
