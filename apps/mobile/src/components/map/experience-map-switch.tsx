@@ -13,7 +13,7 @@ import {
 
 import TrackDetailMap from '@/components/track-detail-map';
 import ReferenceCard from '@/components/reference-card';
-import { IconButton } from '@/components/ui/icon-button';
+import { OutlineIconButton } from '@/components/ui/icon-button';
 import type { PlayableExperience } from '@/data/experiences';
 import { useAppTranslation } from '@/hooks/use-translation';
 import { TwView } from '@/tw';
@@ -217,9 +217,8 @@ export default function ExperienceMapSwitch({
   return (
     <TwView className={SURFACE_CLASS} testID={testID}>
       {drawMap()}
-      <IconButton
+      <OutlineIconButton
         onPress={() => setShowLabels(!showLabels)}
-        variant="outline"
         size="sm"
         className="absolute top-3 right-3 bg-white/95 dark:bg-zinc-800/95 shadow-md z-20 border-0"
         accessibilityLabel={showLabels ? t('map.hideLabels') : t('map.showLabels')}

@@ -4,7 +4,7 @@ import { Linking } from 'react-native';
 import type { MapReferencePress } from '@/components/map/map-view.types';
 import { ThemedText } from '@/components/themed-text';
 import { BottomModal } from '@/components/ui/bottom-modal';
-import { Button } from '@/components/ui/button';
+import { PrimaryButton } from '@/components/ui/button';
 import {
   useAppTranslation,
   type AppTFunction,
@@ -94,9 +94,8 @@ export default function ReferenceCard({ reference, onDismiss }: ReferenceCardPro
         )}
 
         {canOpenLink && linkUrl && (
-          <Button
+          <PrimaryButton
             label={t('map.openLink')}
-            variant="primary"
             testID="reference-card-link"
             accessibilityLabel={t('map.openLink')}
             icon={{ ios: 'arrow.up.right.square', android: 'open_in_new', web: 'open_in_new' }}

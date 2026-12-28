@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { GeofenceBlockedModal } from '@/components/geofence-blocked-modal';
 import { ThemedText } from '@/components/themed-text';
 import { BottomModal } from '@/components/ui/bottom-modal';
-import { Button } from '@/components/ui/button';
+import { ModalActions } from '@/components/ui/modal-actions';
 import { useConfirm } from '@/hooks/use-confirm';
 import { useAppTranslation } from '@/hooks/use-translation';
 import { cacheContentImage } from '@/services/content-images';
@@ -429,21 +429,22 @@ function ThemeDownloadPromptModal({
       closeButtonTestID="theme-download-prompt-close"
       accessibilityLabel={t('experiences.themeDownload.title')}
       footer={
-        <TwView className="gap-2">
-          <Button
-            onPress={onAccept}
-            label={t('experiences.themeDownload.accept')}
-            accessibilityLabel={t('experiences.themeDownload.accept')}
-            testID="theme-download-accept"
-          />
-          <Button
-            onPress={onDismiss}
-            label={t('experiences.themeDownload.dismiss')}
-            accessibilityLabel={t('experiences.themeDownload.dismiss')}
-            testID="theme-download-dismiss"
-            variant="outline"
-          />
-        </TwView>
+        <ModalActions
+          primary={{
+            onPress: onAccept,
+            label: t('experiences.themeDownload.accept'),
+            accessibilityLabel: t('experiences.themeDownload.accept'),
+            testID: 'theme-download-accept',
+          }}
+          secondary={[
+            {
+              onPress: onDismiss,
+              label: t('experiences.themeDownload.dismiss'),
+              accessibilityLabel: t('experiences.themeDownload.dismiss'),
+              testID: 'theme-download-dismiss',
+            },
+          ]}
+        />
       }
     >
       <TwView className="gap-3" testID="theme-download-prompt">
@@ -490,22 +491,22 @@ function ThemeDownloadCancelConfirmation({
       closeButtonTestID="theme-download-cancel-confirmation-close"
       accessibilityLabel={t('experiences.themeDownload.cancelConfirmTitle')}
       footer={
-        <TwView className="gap-2">
-          <Button
-            onPress={onDismiss}
-            label={t('experiences.themeDownload.keepDownloading')}
-            accessibilityLabel={t('experiences.themeDownload.keepDownloading')}
-            testID="theme-download-cancel-dismiss"
-            variant="primary"
-          />
-          <Button
-            onPress={onConfirm}
-            label={t('experiences.themeDownload.cancel')}
-            accessibilityLabel={t('experiences.themeDownload.cancel')}
-            testID="theme-download-cancel-confirm"
-            variant="outline"
-          />
-        </TwView>
+        <ModalActions
+          primary={{
+            onPress: onDismiss,
+            label: t('experiences.themeDownload.keepDownloading'),
+            accessibilityLabel: t('experiences.themeDownload.keepDownloading'),
+            testID: 'theme-download-cancel-dismiss',
+          }}
+          secondary={[
+            {
+              onPress: onConfirm,
+              label: t('experiences.themeDownload.cancel'),
+              accessibilityLabel: t('experiences.themeDownload.cancel'),
+              testID: 'theme-download-cancel-confirm',
+            },
+          ]}
+        />
       }
     >
       <TwView testID="theme-download-cancel-confirmation">
@@ -575,26 +576,30 @@ function ThemeDownloadStatus({
       closeButtonTestID="theme-download-status-close"
       accessibilityLabel={t('experiences.themeDownload.statusTitle')}
       footer={
-        <TwView className="gap-2">
-          {downloading && (
-            <Button
-              onPress={onCancel}
-              label={t('experiences.themeDownload.cancel')}
-              accessibilityLabel={t('experiences.themeDownload.cancel')}
-              testID="theme-download-cancel"
-              variant="outline"
-            />
-          )}
-          {showFailed && (
-            <Button
-              onPress={onRetry}
-              label={t('experiences.themeDownload.retry')}
-              accessibilityLabel={t('experiences.themeDownload.retry')}
-              testID="theme-download-retry"
-              variant="primary"
-            />
-          )}
-        </TwView>
+        <ModalActions
+          primary={
+            showFailed
+              ? {
+                  onPress: onRetry,
+                  label: t('experiences.themeDownload.retry'),
+                  accessibilityLabel: t('experiences.themeDownload.retry'),
+                  testID: 'theme-download-retry',
+                }
+              : undefined
+          }
+          secondary={
+            downloading
+              ? [
+                  {
+                    onPress: onCancel,
+                    label: t('experiences.themeDownload.cancel'),
+                    accessibilityLabel: t('experiences.themeDownload.cancel'),
+                    testID: 'theme-download-cancel',
+                  },
+                ]
+              : []
+          }
+        />
       }
     >
       <TwView className="gap-3" testID="theme-download-status">

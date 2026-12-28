@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import { ThemedText } from '@/components/themed-text';
-import { Button } from '@/components/ui/button';
+import { OutlineButton, SecondaryButton } from '@/components/ui/button';
 import { useMapViewConfig } from '@/hooks/use-map-view-config';
 import { useAppTranslation } from '@/hooks/use-translation';
 import {
@@ -129,16 +129,16 @@ function MapDownloadButtonContent({ point }: MapDownloadButtonProps) {
   if (!identity || !archiveName) return null;
 
   const available = phase === 'available';
+  const DownloadButton = available ? SecondaryButton : OutlineButton;
 
   return (
     <TwView className="gap-1">
-      <Button
+      <DownloadButton
         onPress={startDownload}
         label={available ? t('map.downloadAvailable') : t('map.downloadAction')}
         accessibilityLabel={available ? t('map.downloadAvailable') : t('map.downloadAction')}
         disabled={available}
         loading={phase === 'downloading'}
-        variant={available ? 'secondary' : 'outline'}
         size="sm"
         testID="map-download-button"
       />

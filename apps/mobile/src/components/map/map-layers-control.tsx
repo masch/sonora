@@ -5,7 +5,7 @@ import type { MapLayerGroupId, MapLayerSelection } from '@sonora/shared';
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { BottomModal } from '@/components/ui/bottom-modal';
-import { IconButton } from '@/components/ui/icon-button';
+import { OutlineIconButton } from '@/components/ui/icon-button';
 import { useAppTranslation, type TranslationKeys } from '@/hooks/use-translation';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { TwPressable, TwText, TwView } from '@/tw';
@@ -127,9 +127,8 @@ export default function MapLayersControl({
 
   return (
     <>
-      <IconButton
+      <OutlineIconButton
         onPress={() => setVisible(true)}
-        variant="outline"
         size="sm"
         className="absolute top-3 right-12 bg-white/95 dark:bg-zinc-800/95 shadow-md z-20 border-0"
         accessibilityLabel={t('map.layers.title')}

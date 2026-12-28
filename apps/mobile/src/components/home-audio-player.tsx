@@ -9,7 +9,7 @@ import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useTrackDownload } from '@/hooks/use-track-download';
 import { useAppTranslation } from '@/hooks/use-translation';
 import { TwPressable, TwView } from '@/tw';
-import { Button, IconButton } from '@/components/ui/button';
+import { GhostIconButton, OutlineButton } from '@/components/ui/button';
 import { useRemoteConfigStore } from '@/store/remote-config-store';
 import { formatTime } from '@/utils/time';
 import { useEffect, useRef } from 'react';
@@ -170,8 +170,7 @@ export function HomeAudioPlayer({ format }: HomeAudioPlayerProps) {
         <ThemedText className="text-sm font-semibold" style={{ color: colors.homeCardText }}>
           {t('components.mediaControls.configError')}
         </ThemedText>
-        <Button
-          variant="outline"
+        <OutlineButton
           size="sm"
           onPress={() => refetchConfig()}
           label={t('components.mediaControls.configRetry')}
@@ -192,7 +191,7 @@ export function HomeAudioPlayer({ format }: HomeAudioPlayerProps) {
     <TwView className="rounded-[24px] p-5" style={{ backgroundColor: colors.homeInstructionsBg }}>
       <TwView className="flex-row items-start gap-4">
         {/* Play / Pause / Download Icon Button */}
-        <IconButton
+        <GhostIconButton
           testID="home-audio-player"
           iconName={actionIconName}
           onPress={handlePlayPress}
@@ -204,7 +203,6 @@ export function HomeAudioPlayer({ format }: HomeAudioPlayerProps) {
                 ? t('components.mediaControls.btnPlay')
                 : t('components.mediaControls.btnPlayDownload')
           }
-          variant="ghost"
           size="lg"
           tintColor={colors.homeCardText}
           iconSize={30}
@@ -240,24 +238,22 @@ export function HomeAudioPlayer({ format }: HomeAudioPlayerProps) {
             {download.status === 'completed' && (
               <TwView className="flex-row items-center gap-1 pt-1">
                 {/* Reset button */}
-                <IconButton
+                <GhostIconButton
                   onPress={handleReset}
                   accessibilityLabel={t('components.mediaControls.btnReset')}
                   testID="home-player-reset-button"
                   iconName="reset"
-                  variant="ghost"
                   size="sm"
                   tintColor={colors.homeCardText}
                   hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 />
 
                 {/* Rewind 10s button */}
-                <IconButton
+                <GhostIconButton
                   onPress={handleRewind}
                   accessibilityLabel={t('components.mediaControls.btnRewind')}
                   testID="home-player-rewind-button"
                   iconName="rewind"
-                  variant="ghost"
                   size="sm"
                   tintColor={colors.homeCardText}
                   hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}

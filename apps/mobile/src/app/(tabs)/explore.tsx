@@ -22,7 +22,7 @@ import {
 import { useImmersionPlayer } from '@/hooks/use-immersion-player';
 import { useOfflineGeofence } from '@/hooks/use-offline-geofence';
 import { useTrackDownload } from '@/hooks/use-track-download';
-import { Button } from '@/components/ui/button';
+import { PrimaryButton } from '@/components/ui/button';
 import { TwView } from '@/tw';
 import { logger } from '@/utils/logger';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -148,9 +148,8 @@ export default function ExploreScreen() {
           <ThemedText className="text-base font-bold text-text mb-4 text-center">
             {t('index.errorLoading')}
           </ThemedText>
-          <Button
+          <PrimaryButton
             label={t('index.retry')}
-            variant="primary"
             onPress={loadExperience}
             testID="explore-retry-button"
             accessibilityLabel={t('index.retry')}

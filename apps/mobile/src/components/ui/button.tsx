@@ -169,5 +169,38 @@ export function Button({
   );
 }
 
+// Semantic presets: application screens choose the role of a button, not its
+// visual variant. The raw Button stays for internal composition and edge cases.
+export type PresetButtonProps = Omit<ButtonProps, 'variant'>;
+
+export function PrimaryButton(props: PresetButtonProps) {
+  return <Button {...props} variant="primary" />;
+}
+
+export function SecondaryButton(props: PresetButtonProps) {
+  return <Button {...props} variant="secondary" />;
+}
+
+export function OutlineButton(props: PresetButtonProps) {
+  return <Button {...props} variant="outline" />;
+}
+
+export function GhostButton(props: PresetButtonProps) {
+  return <Button {...props} variant="ghost" />;
+}
+
+export function WarningButton(props: PresetButtonProps) {
+  return <Button {...props} variant="warning" />;
+}
+
 export default Button;
-export { IconButton, type IconButtonProps } from './icon-button';
+export {
+  IconButton,
+  PrimaryIconButton,
+  SecondaryIconButton,
+  OutlineIconButton,
+  GhostIconButton,
+  WarningIconButton,
+  type IconButtonProps,
+  type PresetIconButtonProps,
+} from './icon-button';

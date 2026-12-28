@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 
-import { IconButton } from '@/components/ui/icon-button';
+import { GhostIconButton } from '@/components/ui/icon-button';
 import LoadingView from '@/components/loading-view';
 import { MapScrollScreenWrapper } from '@/components/map/map-scroll-lock';
 import { ThemedText } from '@/components/themed-text';
@@ -131,9 +131,8 @@ export default function TrackDetailScreen() {
    * or a missing experience still needs a way out.
    */
   const renderBackButton = () => (
-    <IconButton
+    <GhostIconButton
       onPress={() => detailBackAction(router, ROUTES.PATH.HOME)}
-      variant="ghost"
       size="sm"
       className="ml-1"
       accessibilityLabel={t('common.back')}

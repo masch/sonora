@@ -1,5 +1,5 @@
 import { ThemedText } from '@/components/themed-text';
-import { Button } from '@/components/ui/button';
+import { OutlineButton } from '@/components/ui/button';
 import { BottomModal } from '@/components/ui/bottom-modal';
 import { useAppTranslation } from '@/hooks/use-translation';
 import { TwScrollView, TwView } from '@/tw';
@@ -68,12 +68,11 @@ export function ClusterPickModal({ slugs, experiences, onPick, onDismiss }: Clus
               </ThemedText>
             ) : (
               held.map((experience) => (
-                <Button
+                <OutlineButton
                   key={experience.slug}
                   label={experience.title}
                   accessibilityLabel={experience.title}
                   testID={`world-cluster-pick-${experience.slug}`}
-                  variant="outline"
                   size="sm"
                   onPress={() => onPick(experience.slug)}
                 />

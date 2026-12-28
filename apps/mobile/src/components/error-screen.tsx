@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { Button } from '@/components/ui/button';
+import { PrimaryButton, SecondaryButton } from '@/components/ui/button';
 import { useAppTranslation } from '@/hooks/use-translation';
 import { TwText, TwView } from '@/tw';
 import { errorReference } from '@/utils/error-reference';
@@ -40,15 +40,14 @@ export function ErrorScreen({ error, retry, onGoHome }: ErrorScreenProps) {
           {error.message}
         </TwText>
       )}
-      <Button
+      <PrimaryButton
         label={t('common.retry')}
         onPress={retry}
         testID="retry-button"
         accessibilityLabel={t('common.retry')}
       />
-      <Button
+      <SecondaryButton
         label={t('common.goHome')}
-        variant="secondary"
         onPress={onGoHome}
         testID="error-go-home"
         accessibilityLabel={t('common.goHome')}

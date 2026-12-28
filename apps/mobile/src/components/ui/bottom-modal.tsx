@@ -3,7 +3,7 @@ import { Keyboard, KeyboardAvoidingView, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
-import { IconButton } from '@/components/ui/icon-button';
+import { GhostIconButton } from '@/components/ui/icon-button';
 import { ModalPrimitive } from '@/components/ui/modal-primitive';
 import { ModalBasePadding, ModalWebPadding } from '@/constants/theme';
 import { useAppTranslation } from '@/hooks/use-translation';
@@ -120,7 +120,7 @@ export function BottomModal({
                     <TwView />
                   )}
                   {isCloseVisible && (
-                    <IconButton
+                    <GhostIconButton
                       onPress={onDismiss}
                       testID={closeButtonTestID ?? 'bottom-modal-dismiss-button'}
                       accessibilityLabel={t('common.dismiss')}

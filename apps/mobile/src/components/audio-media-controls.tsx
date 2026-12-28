@@ -1,6 +1,10 @@
 import { useAppTranslation } from '@/hooks/use-translation';
 import { TwText, TwView } from '@/tw';
-import { IconButton } from '@/components/ui/icon-button';
+import {
+  PrimaryIconButton,
+  SecondaryIconButton,
+  WarningIconButton,
+} from '@/components/ui/icon-button';
 import { formatTime } from '@/utils/time';
 
 export type MediaStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'stopped' | 'error';
@@ -30,12 +34,11 @@ function ResetButton({ onReset, disabled, positionMs }: ResetButtonProps) {
 
   return (
     <TwView className="flex-1 max-w-[160px]">
-      <IconButton
+      <SecondaryIconButton
         accessibilityLabel={t('components.mediaControls.btnReset')}
         testID="audio-reset-button"
         onPress={onReset}
         disabled={isDisabled}
-        variant="secondary"
         size="md"
         className="w-full h-[44px]"
         icon={{
@@ -58,17 +61,17 @@ interface PlayPauseButtonProps {
 function PlayPauseButton({ isPlaying, disabled, onPlay, onPause }: PlayPauseButtonProps) {
   const { t } = useAppTranslation();
   const isDisabled = disabled && !isPlaying;
+  const PlayIconButton = isPlaying ? WarningIconButton : PrimaryIconButton;
 
   return (
     <TwView className="flex-1 max-w-[160px]">
-      <IconButton
+      <PlayIconButton
         accessibilityLabel={
           isPlaying ? t('components.mediaControls.btnPause') : t('components.mediaControls.btnPlay')
         }
         testID={isPlaying ? 'audio-pause-button' : 'audio-play-button'}
         onPress={isPlaying ? onPause : onPlay}
         disabled={isDisabled}
-        variant={isPlaying ? 'warning' : 'primary'}
         size="md"
         className="w-full h-[44px]"
         icon={
@@ -93,12 +96,11 @@ function RewindButton({ onRewind, disabled, positionMs }: RewindButtonProps) {
 
   return (
     <TwView className="flex-1 max-w-[160px]">
-      <IconButton
+      <SecondaryIconButton
         accessibilityLabel={t('components.mediaControls.btnRewind')}
         testID="audio-rewind-button"
         onPress={onRewind}
         disabled={isDisabled}
-        variant="secondary"
         size="md"
         className="w-full h-[44px]"
         icon={{

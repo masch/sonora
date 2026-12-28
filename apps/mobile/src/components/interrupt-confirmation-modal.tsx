@@ -1,6 +1,6 @@
 import React from 'react';
 import { BottomModal } from '@/components/ui/bottom-modal';
-import { Button } from '@/components/ui/button';
+import { OutlineButton, PrimaryButton } from '@/components/ui/button';
 import { ThemedText } from '@/components/themed-text';
 import { useAudioPlayerStore } from '@/store/audio-player-store';
 import { useAppTranslation } from '@/hooks/use-translation';
@@ -25,17 +25,15 @@ export function InterruptConfirmationModal() {
       accessibilityLabel={t('audio.interruptModalTitle')}
       footer={
         <TwView className="flex-row gap-3">
-          <Button
+          <OutlineButton
             className="flex-1"
-            variant="outline"
             testID="interrupt-deny-button"
             onPress={cancelInterrupt}
             accessibilityLabel={t('common.no')}
             label={t('common.no')}
           />
-          <Button
+          <PrimaryButton
             className="flex-1"
-            variant="primary"
             testID="interrupt-confirm-button"
             onPress={confirmInterrupt}
             accessibilityLabel={t('common.yes')}

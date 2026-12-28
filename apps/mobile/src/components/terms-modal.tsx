@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { TermsResponse } from '@sonora/shared';
 import { ThemedText } from '@/components/themed-text';
 import { ModalPrimitive } from '@/components/ui/modal-primitive';
-import { Button } from '@/components/ui/button';
+import { PrimaryButton } from '@/components/ui/button';
 import { SONORA_TRACKS_BG } from '@/constants/images';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useAppTranslation } from '@/hooks/use-translation';
@@ -140,11 +140,10 @@ export function TermsModal({
                     {blockingError.description}
                   </ThemedText>
                   <TwView className="w-full max-w-xs">
-                    <Button
+                    <PrimaryButton
                       testID="terms-retry-button"
                       accessibilityLabel={t('terms.retry')}
                       label={t('terms.retry')}
-                      variant="primary"
                       size="lg"
                       className="w-full"
                       onPress={onRetry}
@@ -203,11 +202,10 @@ export function TermsModal({
                   )}
 
                   <TwView className="w-full self-stretch mt-2">
-                    <Button
+                    <PrimaryButton
                       testID="terms-accept-button"
                       accessibilityLabel={t('terms.accept')}
                       label={isSubmitting ? t('terms.accepting') : t('terms.accept')}
-                      variant="primary"
                       size="lg"
                       className="w-full"
                       loading={isSubmitting}

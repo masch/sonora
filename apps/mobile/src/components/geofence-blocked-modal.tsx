@@ -1,5 +1,5 @@
 import { BottomModal } from '@/components/ui/bottom-modal';
-import { Button } from '@/components/ui/button';
+import { PrimaryButton } from '@/components/ui/button';
 import { ThemedText } from '@/components/themed-text';
 import { useAppTranslation } from '@/hooks/use-translation';
 import { formatDistance } from '@/utils/format-distance';
@@ -25,9 +25,8 @@ export function GeofenceBlockedModal({
       onDismiss={onDismiss}
       title={t('experiences.geofenceBlocked.blockedAlertTitle')}
       footer={
-        <Button
+        <PrimaryButton
           label={t('experiences.geofenceBlocked.blockedAlertOk')}
-          variant="primary"
           testID="geofence-blocked-alert-ok"
           accessibilityLabel={t('experiences.geofenceBlocked.blockedAlertOk')}
           onPress={onDismiss}
