@@ -212,7 +212,7 @@ export const en = {
         '{{done}} of {{total}} experiences downloaded. Download the remaining one to listen offline?',
       accept: 'Download all',
       dismiss: 'Not now',
-      progress: '{{done}} of {{total}} completed · {{active}} in progress',
+      progress: '{{done}} of {{total}} completed',
       progressPercent: '{{value}}%',
       cancel: 'Stop downloads',
       cancelConfirmTitle: 'Stop downloads?',

@@ -480,7 +480,6 @@ describe('ThemeBulkDownload', () => {
     expect(mockT).toHaveBeenCalledWith('experiences.themeDownload.progress', {
       done: 0,
       total: 2,
-      active: 1,
     });
     expect(mockT).toHaveBeenCalledWith('experiences.themeDownload.progressPercent', {
       value: 10,

@@ -441,7 +441,7 @@ function ThemeDownloadPromptModal({
             label={t('experiences.themeDownload.dismiss')}
             accessibilityLabel={t('experiences.themeDownload.dismiss')}
             testID="theme-download-dismiss"
-            variant="ghost"
+            variant="outline"
           />
         </TwView>
       }
@@ -492,18 +492,18 @@ function ThemeDownloadCancelConfirmation({
       footer={
         <TwView className="gap-2">
           <Button
-            onPress={onConfirm}
-            label={t('experiences.themeDownload.cancel')}
-            accessibilityLabel={t('experiences.themeDownload.cancel')}
-            testID="theme-download-cancel-confirm"
-            variant="secondary"
-          />
-          <Button
             onPress={onDismiss}
             label={t('experiences.themeDownload.keepDownloading')}
             accessibilityLabel={t('experiences.themeDownload.keepDownloading')}
             testID="theme-download-cancel-dismiss"
-            variant="ghost"
+            variant="primary"
+          />
+          <Button
+            onPress={onConfirm}
+            label={t('experiences.themeDownload.cancel')}
+            accessibilityLabel={t('experiences.themeDownload.cancel')}
+            testID="theme-download-cancel-confirm"
+            variant="outline"
           />
         </TwView>
       }
@@ -582,7 +582,7 @@ function ThemeDownloadStatus({
               label={t('experiences.themeDownload.cancel')}
               accessibilityLabel={t('experiences.themeDownload.cancel')}
               testID="theme-download-cancel"
-              variant="ghost"
+              variant="outline"
             />
           )}
           {showFailed && (
@@ -591,7 +591,7 @@ function ThemeDownloadStatus({
               label={t('experiences.themeDownload.retry')}
               accessibilityLabel={t('experiences.themeDownload.retry')}
               testID="theme-download-retry"
-              variant="secondary"
+              variant="primary"
             />
           )}
         </TwView>
@@ -605,7 +605,6 @@ function ThemeDownloadStatus({
                 {t('experiences.themeDownload.progress', {
                   done: completedCount,
                   total,
-                  active: inProgressCount,
                 })}
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary">

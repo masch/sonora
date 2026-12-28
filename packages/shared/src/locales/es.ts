@@ -213,7 +213,7 @@ export const es = {
         '{{done}} de {{total}} experiencias descargadas. ¿Descargamos la restante para escucharla sin conexión?',
       accept: 'Descargar todas',
       dismiss: 'Ahora no',
-      progress: '{{done}} de {{total}} completadas · {{active}} en curso',
+      progress: '{{done}} de {{total}} completadas',
       progressPercent: '{{value}}%',
       cancel: 'Detener descargas',
       cancelConfirmTitle: '¿Detener las descargas?',
