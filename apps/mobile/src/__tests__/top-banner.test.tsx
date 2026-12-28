@@ -8,7 +8,7 @@ jest.mock('@/components/icon', () => ({
 }));
 
 describe('TopBanner', () => {
-  it('renders successfully with background and logo images', async () => {
+  it('renders successfully with the logo image', async () => {
     const { toJSON } = await render(<TopBanner />);
     expect(toJSON()).not.toBeNull();
   });

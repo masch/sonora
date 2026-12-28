@@ -52,7 +52,7 @@ async function run() {
           durationSeconds: 120,
           latitude: -32.211913,
           longitude: -64.73809,
-          imageKey: 'trips-deriva-centro-cover',
+          imageUrl: '/media/public/experiences/covers/trips-deriva-centro-cover.jpg',
           published: true,
         })
         .returning();

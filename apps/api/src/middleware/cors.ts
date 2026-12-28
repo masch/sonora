@@ -16,6 +16,7 @@ const DEFAULT_HEADERS = [
   'X-Timestamp',
   'X-Nonce',
   'Retry-After',
+  'If-None-Match',
 ];
 const EXPOSED_HEADERS = ['Content-Length', 'Content-Range', 'ETag', 'x-audio-etag', 'Retry-After'];
 const MAX_AGE = 86400;

@@ -225,6 +225,32 @@ describe('useTrackDownload hook (refactored — store-driven)', () => {
     expect(mockStore.enqueue).toHaveBeenCalledWith(experienceId, remoteAudioUrl, trackTitle);
   });
 
+  it('passes imageUrl through to the store when starting a download', async () => {
+    (FileSystem.getInfoAsync as jest.Mock).mockResolvedValue({ exists: false });
+    const imageUrl =
+      'https://api.example/media/public/experiences/covers/trips-deriva-centro-cover.jpg';
+
+    let result: { readonly current: ReturnType<typeof useTrackDownload> };
+    await act(async () => {
+      const renderResult = await renderHook(() =>
+        useTrackDownload(experienceId, remoteAudioUrl, trackTitle, imageUrl),
+      );
+      result = renderResult.result;
+      await Promise.resolve();
+    });
+
+    await act(() => {
+      result!.current.startDownload();
+    });
+
+    expect(mockStore.enqueue).toHaveBeenCalledWith(
+      experienceId,
+      remoteAudioUrl,
+      trackTitle,
+      imageUrl,
+    );
+  });
+
   it('should not enqueue when experienceId is null', async () => {
     let result: { readonly current: ReturnType<typeof useTrackDownload> };
     await act(async () => {

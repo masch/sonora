@@ -103,6 +103,7 @@ export function useTrackDownload(
   experienceId: string | null,
   remoteAudioUrl: string | null,
   trackTitle: string,
+  imageUrl?: string | null,
 ): TrackDownloadState & { startDownload: () => void; deleteTrackLocal: () => Promise<void> } {
   const { t } = useAppTranslation();
   const { isOnline } = useNetworkStatus();
@@ -291,7 +292,13 @@ export function useTrackDownload(
       return;
     }
 
-    useDownloadManagerStore.getState().enqueue(experienceId, remoteAudioUrl, trackTitle);
+    if (imageUrl) {
+      useDownloadManagerStore
+        .getState()
+        .enqueue(experienceId, remoteAudioUrl, trackTitle, imageUrl);
+    } else {
+      useDownloadManagerStore.getState().enqueue(experienceId, remoteAudioUrl, trackTitle);
+    }
   }
 
   async function deleteTrackLocal() {

@@ -3,7 +3,12 @@ import { RuntimeColors } from '@/constants/theme';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 const mockThemes = [
-  { key: 'somos-raices', labelKey: 'experiences.categories.somos-raices', order: 5 },
+  {
+    key: 'somos-raices',
+    labelKey: 'experiences.categories.somos-raices',
+    order: 5,
+    backgroundImageUrl: 'https://api.example/media/public/themes/somos-raices-background.jpg',
+  },
   { key: 'umepay-archivos', labelKey: 'experiences.categories.umepay-archivos', order: 6 },
 ];
 
@@ -19,7 +24,7 @@ const mockExperiences = [
     durationSeconds: 240,
     latitude: -32.2115,
     longitude: -64.7385,
-    imageKey: 'tacuarita-azul',
+    imageUrl: 'https://api.example/media/public/experiences/covers/tacuarita-azul.jpg',
   },
   {
     id: '2a3b4c5d-6e7f-8a9b-0c1d-2e3f4a5b6c7d',
@@ -32,7 +37,7 @@ const mockExperiences = [
     durationSeconds: 420,
     latitude: -32.212,
     longitude: -64.739,
-    imageKey: 'el-arroyo',
+    imageUrl: 'https://api.example/media/public/experiences/covers/el-arroyo.jpg',
   },
 ];
 
@@ -104,16 +109,14 @@ jest.mock('@/components/theme-bulk-download', () => ({
   ThemeBulkDownload: () => null,
 }));
 
-// Every jpg resolves to the same empty mock in Jest, so the theme backgrounds are
+// Every jpg resolves to the same empty mock in Jest, so the format backgrounds are
 // replaced by distinguishable sentinels and the screen is checked against them.
 jest.mock('@/constants/images', () => {
   const actual = jest.requireActual('@/constants/images');
   return {
     ...actual,
-    SONORA_SOMOS_RAICES_BG: { uri: 'somos-raices-background' },
     SONORA_TRACKS_BG: { uri: 'tracks-background' },
     SONORA_TRIP_BG: { uri: 'trips-background' },
-    THEME_BACKGROUNDS: { 'somos-raices': { uri: 'somos-raices-background' } },
   };
 });
 
@@ -198,7 +201,7 @@ describe('Theme screen', () => {
     });
 
     expect(getByTestId('experiences-background').props.source).toContainEqual({
-      uri: 'somos-raices-background',
+      uri: 'https://api.example/media/public/themes/somos-raices-background.jpg',
     });
   });
 

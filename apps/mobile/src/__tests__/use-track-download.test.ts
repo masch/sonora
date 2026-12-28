@@ -25,6 +25,7 @@ describe('useTrackDownload (refactored — download store integration)', () => {
       downloads: {},
       queue: [],
       activeCount: 0,
+      cacheVersion: 0,
     });
   });
 

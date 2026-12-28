@@ -10,6 +10,9 @@ import {
 } from '@/storage/app-storage';
 import { logger } from '@/utils/logger';
 import { AnalyticsService } from '@/services/analytics';
+import { withDeadline } from '@/utils/deadline';
+
+export const TERMS_CHECK_TIMEOUT_MS = 8000;
 
 export type TermsStatus =
   'checking' | 'needs_acceptance' | 'accepted' | 'offline_blocked' | 'error';
@@ -39,9 +42,13 @@ async function resolveTermsCheck(lang: SupportedLanguage): Promise<TermsCheckOut
   const localVersion = await getAcceptedTermsVersion();
 
   try {
-    const remoteData = await ApiClient.get<TermsResponse>(`/terms?lang=${lang}`, {
-      skipCache: true,
-    });
+    const remoteData = await withDeadline(
+      ApiClient.get<TermsResponse>(`/terms?lang=${lang}`, {
+        skipCache: true,
+      }),
+      TERMS_CHECK_TIMEOUT_MS,
+      'Terms check timed out',
+    );
     if (!localVersion || localVersion !== remoteData.version) {
       return { status: 'needs_acceptance', terms: remoteData };
     }

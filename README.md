@@ -58,6 +58,95 @@ make dev-ios  # Expo dev server for iOS
 make dev-android # Expo dev server for Android
 ```
 
+## Adding a new experience (track / "pausa sonora")
+
+Adding a track is data only: audio and cover live in R2, and the row ships through the API seed. No new mobile or web build is needed as long as the experience uses an existing format, theme and credit role.
+
+### 1. Upload the audio (private bucket)
+
+The seed `audioUrl` is the object key in R2, not a URL. Upload the MP3 under `experiences/<slug>.mp3`:
+
+```bash
+# staging first
+make api-upload-audio-staging FILE="/path/to/audio.mp3" KEY="experiences/<slug>.mp3"
+
+# production
+make api-upload-audio-production FILE="/path/to/audio.mp3" KEY="experiences/<slug>.mp3"
+```
+
+The target prompts for `ADMIN_API_KEY` (or reads it from the environment) and calls `POST /audio/upload`.
+
+### 2. Upload the cover (public bucket)
+
+1. Put the JPG under `assets/content-images/experiences/covers/tracks-<slug>-cover.jpg` using a descriptive file name.
+2. Upload the content images to the public bucket:
+
+```bash
+make api-upload-content-images-staging
+make api-upload-content-images-production
+```
+
+Covers are served from `/media/public/experiences/covers/<file>.jpg` and cached for offline use together with the audio download. Uploads use `Cache-Control: public, max-age=0, must-revalidate`: replacing an image means overwriting the same file and running the upload target again, with no database change.
+
+### 3. Add the experience to the base seed
+
+Add an entry to the `tracks` array in `apps/api/src/db/seed-data.ts`:
+
+```ts
+{
+  id: '<stable-uuid-v4>',
+  slug: 'pausa-sonora-rio',
+  title: 'Pausa sonora del río',
+  description: 'Place or voice name',
+  format: 'track',
+  themeKey: 'community', // existing theme: birds, landscapes, community, onboarding, somos-raices, umepay-archivos
+  audioUrl: 'experiences/pausa-sonora-rio.mp3', // same KEY uploaded in step 1
+  durationSeconds: 180,
+  latitude: -32.2115,
+  longitude: -64.7385,
+  free: true, // paid: free: false, price in minor units, currency: 'ARS'
+  imageUrl: experienceCoverUrl('tracks-pausa-sonora-rio-cover'),
+  geofenceBypassable: false,
+  geoMode: 'formatDefaultRadius',
+  radiusMeters: null,
+  published: true,
+  order: 11, // display order within the theme/list
+  credits: [
+    // optional; roles must exist in packages/shared/src/locales/{es,en}.ts
+    { role: 'text', names: 'Author Name' },
+    { role: 'voiceover', names: 'Voice Name' },
+  ],
+},
+```
+
+Notes:
+
+- `id` and `slug` must be unique. The seed upserts by `id`, so keep it stable after the first deploy.
+- Prices are stored as integers in minor units (e.g. `$15.000` is `1500000`).
+- Adding a **new theme** requires a `defaultThemes` entry plus `experiences.categories.<key>` translations in `packages/shared/src/locales/{es,en}.ts`, which does require an app build.
+- A **new credit role** needs a label in `packages/shared/src/locales/{es,en}.ts`. Reusing existing themes and roles keeps the change data-only.
+
+### 4. Apply the seed
+
+```bash
+# local Postgres (runs migrations + base seed)
+make api-db-seed
+
+# staging (base + staging-only data)
+make api-db-seed-staging
+
+# production
+make api-db-seed-production
+```
+
+The production API deploy workflow also runs migrations and the base seed automatically, so deploying the API is enough to publish a seed row.
+
+### 5. Verify
+
+- Run the API suite: `cd apps/api && bun run test` (update count/order expectations if the new track belongs to a theme asserted in tests, such as `umepay-archivos`).
+- `GET /experiences` with an `X-Device-Id` header returns the track with an absolute `imageUrl`.
+- In the app the track appears under its theme with its cover; downloading it caches audio and cover for offline use.
+
 ## Makefile targets
 
 Run `make help` for the complete list of targets. The most common ones:

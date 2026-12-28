@@ -116,6 +116,7 @@ describe('CORS behavior', () => {
         'X-Timestamp',
         'X-Nonce',
         'Retry-After',
+        'If-None-Match',
       ].sort(),
     );
   });

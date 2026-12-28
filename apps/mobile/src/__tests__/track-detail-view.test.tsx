@@ -18,7 +18,8 @@ const mockExperience: Experience = {
   longitude: -64.73809,
   free: true,
   price: null,
-  imageKey: 'tracks-pajaros-chiricotes-cover',
+  imageUrl:
+    'https://api.example/media/public/experiences/covers/tracks-pajaros-chiricotes-cover.jpg',
   geofenceBypassable: false,
   geoMode: 'unrestricted',
   radiusMeters: null,

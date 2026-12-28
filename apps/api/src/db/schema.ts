@@ -50,6 +50,7 @@ export const themes = sonoraSchema.table('themes', {
   labelKey: text('label_key').notNull(),
   order: integer('order').notNull(),
   applicableFormat: experienceFormatEnum('applicable_format'),
+  backgroundImageUrl: text('background_image_url'),
 });
 
 export const experiences = sonoraSchema.table('experiences', {
@@ -69,7 +70,7 @@ export const experiences = sonoraSchema.table('experiences', {
   free: boolean('free').notNull().default(true),
   price: integer('price'),
   currency: currencyEnum('currency').default('ARS'),
-  imageKey: text('image_key').notNull(),
+  imageUrl: text('image_url').notNull(),
   geofenceBypassable: boolean('geofence_bypassable').default(false).notNull(),
   geoMode: experienceGeoModeEnum('geo_mode').notNull(),
   radiusMeters: integer('radius_meters'),

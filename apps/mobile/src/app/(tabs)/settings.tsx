@@ -2,21 +2,17 @@ import { useState } from 'react';
 import { useAppTranslation } from '@/hooks/use-translation';
 import { Platform, Linking } from 'react-native';
 
-import { TwView, TwPressable } from '@/tw';
-import { TwImage } from '@/tw/image';
+import { TwView } from '@/tw';
 import { ScrollScreenWrapper, TAB_BAR_INSET } from '@/components/screen-wrapper';
 import { ThemedText } from '@/components/themed-text';
-import { Icon } from '@/components/icon';
 import { TopBanner } from '@/components/top-banner';
-import { useThemeColors } from '@/hooks/use-theme-colors';
+import { LinkRow } from '@/components/ui/link-row';
+import { SwitchRow } from '@/components/ui/switch-row';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-
-import { SONORA_MAIN_BG } from '@/constants/images';
 
 export default function SettingsScreen() {
   const { t } = useAppTranslation();
   const { isDark } = useColorScheme();
-  const colors = useThemeColors();
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
 
   const handleOpenUrl = (url: string) => {
@@ -33,8 +29,6 @@ export default function SettingsScreen() {
           className="relative flex-1 gap-4 p-4"
           style={Platform.OS === 'ios' ? { paddingBottom: TAB_BAR_INSET } : undefined}
         >
-          <TwImage source={SONORA_MAIN_BG} className="absolute inset-0" contentFit="cover" alt="" />
-
           {/* Header Card */}
           <TwView className="w-full card-container-solid p-6 rounded-[24px] shadow-md backdrop-blur-md gap-2 z-10">
             <ThemedText className="text-2xl font-black text-center text-zinc-800 dark:text-zinc-100 tracking-wider">
@@ -71,25 +65,13 @@ export default function SettingsScreen() {
             </ThemedText>
 
             <TwView className="gap-4">
-              <TwPressable
-                accessibilityRole="switch"
+              <SwitchRow
+                label={t('settings.preferences.notifications')}
                 accessibilityLabel={t('settings.preferences.notifications')}
-                accessibilityState={{ checked: notificationsEnabled }}
+                checked={notificationsEnabled}
+                onCheckedChange={setNotificationsEnabled}
                 testID="notifications-toggle"
-                onPress={() => setNotificationsEnabled((prev) => !prev)}
-                className="flex-row items-center justify-between p-3 rounded-xl card-container active:opacity-70"
-              >
-                <ThemedText className="text-sm font-bold text-zinc-800 dark:text-zinc-100">
-                  {t('settings.preferences.notifications')}
-                </ThemedText>
-                <TwView
-                  className={`w-10 h-6 rounded-full ${
-                    notificationsEnabled ? 'bg-emerald-500 items-end' : 'bg-zinc-400 items-start'
-                  } justify-center px-1`}
-                >
-                  <TwView className="size-4 rounded-full bg-white shadow-sm" />
-                </TwView>
-              </TwPressable>
+              />
 
               <TwView className="flex-row items-center justify-between p-3 rounded-xl card-container">
                 <ThemedText className="text-sm font-bold text-zinc-800 dark:text-zinc-100">
@@ -129,41 +111,19 @@ export default function SettingsScreen() {
                 </ThemedText>
               </TwView>
 
-              <TwPressable
+              <LinkRow
+                label={t('settings.about.terms')}
                 accessibilityLabel={t('settings.about.terms')}
                 testID="terms-button"
-                className="flex-row items-center justify-between p-3 rounded-xl card-container active:opacity-70"
                 onPress={() => handleOpenUrl('https://sonora.lat/terms')}
-              >
-                <ThemedText className="text-sm font-bold text-zinc-800 dark:text-zinc-100">
-                  {t('settings.about.terms')}
-                </ThemedText>
-                <Icon
-                  ios="chevron.right"
-                  android="chevron_right"
-                  web="chevron_right"
-                  size={16}
-                  tintColor={colors.textSecondary}
-                />
-              </TwPressable>
+              />
 
-              <TwPressable
+              <LinkRow
+                label={t('settings.about.privacy')}
                 accessibilityLabel={t('settings.about.privacy')}
                 testID="privacy-button"
-                className="flex-row items-center justify-between p-3 rounded-xl card-container active:opacity-70"
                 onPress={() => handleOpenUrl('https://sonora.lat/privacy')}
-              >
-                <ThemedText className="text-sm font-bold text-zinc-800 dark:text-zinc-100">
-                  {t('settings.about.privacy')}
-                </ThemedText>
-                <Icon
-                  ios="chevron.right"
-                  android="chevron_right"
-                  web="chevron_right"
-                  size={16}
-                  tintColor={colors.textSecondary}
-                />
-              </TwPressable>
+              />
             </TwView>
           </TwView>
 

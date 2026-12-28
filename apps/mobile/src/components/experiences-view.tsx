@@ -1,3 +1,4 @@
+import { ContentImage } from '@/components/content-image';
 import { HomeAudioPlayer } from '@/components/home-audio-player';
 import { ThemeBulkDownload } from '@/components/theme-bulk-download';
 import { Icon } from '@/components/icon';
@@ -6,25 +7,20 @@ import { ScrollScreenWrapper } from '@/components/screen-wrapper';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
-import {
-  DEFAULT_TRACK_IMAGE,
-  SONORA_TRACKS_BG,
-  SONORA_TRIP_BG,
-  THEME_BACKGROUNDS,
-  TRACK_IMAGES,
-} from '@/constants/images';
+import { SONORA_TRACKS_BG, SONORA_TRIP_BG } from '@/constants/images';
 import { HOME_THEME_KEYS } from '@/constants/home-sections';
 import { ROUTES } from '@/constants/routes';
 import { CARD_BG_COLOR_KEYS, THEME_CARD_BG_COLOR_KEYS } from '@/constants/theme';
 import type { Experience, ExperienceFormat, Theme } from '@/data/experiences';
 import { fetchExperiences, fetchThemes, USER_EXPERIENCE_FORMATS } from '@/data/experiences';
+import { useContentImageSource } from '@/hooks/use-content-image-source';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useAppTranslation } from '@/hooks/use-translation';
 import type { TranslationKeys } from '@/i18n/types';
 import { TwPressable, TwScrollView, TwTextInput, TwView } from '@/tw';
-import { TwImage } from '@/tw/image';
 import { logger } from '@/utils/logger';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import type { ImageSourcePropType } from 'react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 async function fetchDynamicData() {
@@ -138,6 +134,84 @@ export default function ExperiencesScreen({
   );
 }
 
+interface ThemeOption {
+  key: string;
+  labelKey: TranslationKeys;
+  order: number;
+  applicableFormat: string | null;
+}
+
+/** Themes with their own list screen stay out of the general list and chips. */
+function hidesOwnedTheme(key: string, themeKey: string | undefined, format: ExperienceFormat) {
+  return !themeKey && format === 'track' && (HOME_THEME_KEYS as readonly string[]).includes(key);
+}
+
+function buildThemeOptions(
+  themesList: Theme[],
+  selectedFormat: ExperienceFormat,
+  themeKey: string | undefined,
+): ThemeOption[] {
+  const options: ThemeOption[] = [
+    {
+      key: 'all',
+      labelKey: 'experiences.categories.all' as TranslationKeys,
+      order: 0,
+      applicableFormat: null,
+    },
+  ];
+  for (const theme of themesList) {
+    if (hidesOwnedTheme(theme.key, themeKey, selectedFormat)) continue;
+    const formatFits =
+      theme.applicableFormat === null ||
+      theme.applicableFormat === undefined ||
+      theme.applicableFormat === selectedFormat;
+    if (!formatFits) continue;
+    options.push({
+      key: theme.key,
+      labelKey: theme.labelKey as TranslationKeys,
+      order: theme.order,
+      applicableFormat: theme.applicableFormat as string | null,
+    });
+  }
+  return options;
+}
+
+function filterExperiences(
+  experiences: Experience[],
+  selectedTheme: string,
+  selectedFormat: ExperienceFormat,
+  searchQuery: string,
+  themeKey: string | undefined,
+): Experience[] {
+  const query = searchQuery.toLowerCase();
+  return experiences.filter((exp) => {
+    const matchesTheme = selectedTheme === 'all' || exp.themeKey === selectedTheme;
+    const matchesFormat = exp.format === selectedFormat;
+    const matchesOwnedThemeScope = !hidesOwnedTheme(exp.themeKey, themeKey, selectedFormat);
+    const matchesSearch =
+      exp.title.toLowerCase().includes(query) || exp.description.toLowerCase().includes(query);
+    return matchesTheme && matchesFormat && matchesOwnedThemeScope && matchesSearch;
+  });
+}
+
+function headerBackground(
+  themeKey: string | undefined,
+  themeBackgroundSource: ImageSourcePropType | undefined,
+  selectedFormat: ExperienceFormat,
+): ImageSourcePropType | null {
+  if (themeKey && themeBackgroundSource) return themeBackgroundSource;
+  if (selectedFormat === 'trip') return SONORA_TRIP_BG;
+  if (selectedFormat === 'track') return SONORA_TRACKS_BG;
+  return null;
+}
+
+function themeRowColorKey(themeKey: string | undefined) {
+  if (!themeKey) return undefined;
+  return themeKey in THEME_CARD_BG_COLOR_KEYS
+    ? THEME_CARD_BG_COLOR_KEYS[themeKey as keyof typeof THEME_CARD_BG_COLOR_KEYS]
+    : undefined;
+}
+
 function ExperiencesContent({
   experiences,
   themesList,
@@ -160,6 +234,10 @@ function ExperiencesContent({
   const [selectedTheme, setSelectedTheme] = useState<string>(themeKey ?? 'all');
   const [searchQuery, setSearchQuery] = useState('');
 
+  const themeBackgroundUrl =
+    themesList.find((theme) => theme.key === themeKey)?.backgroundImageUrl ?? null;
+  const themeBackgroundSource = useContentImageSource(themeBackgroundUrl);
+
   const themeDownloadTracks = useMemo(
     () =>
       themeKey
@@ -180,65 +258,27 @@ function ExperiencesContent({
               geoMode: exp.geoMode,
               radiusMeters: exp.radiusMeters,
               geofenceBypassable: exp.geofenceBypassable === true,
+              imageUrl: exp.imageUrl,
             }))
         : [],
     [experiences, themeKey],
   );
 
-  // Themes with their own list screen are kept out of the general track list and its
-  // theme chips; inside a locked theme screen they stay visible.
-  const hidesOwnedTheme = (key: string) =>
-    !themeKey && selectedFormat === 'track' && (HOME_THEME_KEYS as readonly string[]).includes(key);
+  const themeOptions = buildThemeOptions(themesList, selectedFormat, themeKey);
+  const filteredExperiences = filterExperiences(
+    experiences,
+    selectedTheme,
+    selectedFormat,
+    searchQuery,
+    themeKey,
+  );
 
-  const themeOptions = [
-    {
-      key: 'all',
-      labelKey: 'experiences.categories.all' as TranslationKeys,
-      order: 0,
-      applicableFormat: null,
-    },
-    ...themesList.reduce<
-      { key: string; labelKey: TranslationKeys; order: number; applicableFormat: string | null }[]
-    >((acc, theme) => {
-      if (hidesOwnedTheme(theme.key)) return acc;
-      if (
-        theme.applicableFormat === null ||
-        theme.applicableFormat === undefined ||
-        theme.applicableFormat === selectedFormat
-      ) {
-        acc.push({
-          key: theme.key,
-          labelKey: theme.labelKey as TranslationKeys,
-          order: theme.order,
-          applicableFormat: theme.applicableFormat as string | null,
-        });
-      }
-      return acc;
-    }, []),
-  ];
-
-  const filteredExperiences = experiences.filter((exp) => {
-    const matchesTheme = selectedTheme === 'all' || exp.themeKey === selectedTheme;
-    const matchesFormat = exp.format === selectedFormat;
-    const matchesOwnedThemeScope = !hidesOwnedTheme(exp.themeKey);
-    const matchesSearch =
-      exp.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      exp.description.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesTheme && matchesFormat && matchesOwnedThemeScope && matchesSearch;
-  });
-
-  const isTrip = selectedFormat === 'trip';
-  const isTrack = selectedFormat === 'track';
-  // A theme that brings its own background keeps it whatever format the list defaults to.
-  const themeBackground = themeKey ? THEME_BACKGROUNDS[themeKey] : undefined;
-  const backgroundImg =
-    themeBackground ?? (isTrip ? SONORA_TRIP_BG : isTrack ? SONORA_TRACKS_BG : null);
+  // A theme that brings its own remote background keeps it whatever format the list
+  // defaults to; the format background stays as the fallback.
+  const backgroundImg = headerBackground(themeKey, themeBackgroundSource, selectedFormat);
   // Inside a theme list the rows wear the theme's colour, the same one its home card uses;
   // a theme without an entry falls back to its format's colour.
-  const themeRowBgColorKey =
-    themeKey && themeKey in THEME_CARD_BG_COLOR_KEYS
-      ? THEME_CARD_BG_COLOR_KEYS[themeKey as keyof typeof THEME_CARD_BG_COLOR_KEYS]
-      : undefined;
+  const rowBgColorKey = themeRowColorKey(themeKey);
 
   return (
     <ScrollScreenWrapper
@@ -349,8 +389,7 @@ function ExperiencesContent({
               onPress={() => router.push(ROUTES.PATH.POETICS_DETAIL(exp.id, exp.title))}
               className="flex-row items-center gap-4 px-5 py-4 rounded-[24px] active:opacity-75"
               style={{
-                backgroundColor:
-                  colors[themeRowBgColorKey ?? CARD_BG_COLOR_KEYS[exp.format]] + 'CC',
+                backgroundColor: colors[rowBgColorKey ?? CARD_BG_COLOR_KEYS[exp.format]] + 'CC',
               }}
               testID={`track-row-${exp.slug}`}
               accessibilityLabel={t('experiences.rowAccessibilityLabel', {
@@ -360,8 +399,8 @@ function ExperiencesContent({
                 minAbbr: t('experiences.minAbbr'),
               })}
             >
-              <TwImage
-                source={TRACK_IMAGES[exp.imageKey] || DEFAULT_TRACK_IMAGE}
+              <ContentImage
+                imageUrl={exp.imageUrl}
                 className="size-16 rounded-xl bg-zinc-200 dark:bg-zinc-800"
                 contentFit="cover"
                 alt=""
@@ -392,7 +431,11 @@ function ExperiencesContent({
         )}
       </TwView>
 
-      <ThemeBulkDownload themeKey={themeKey} tracks={themeDownloadTracks} />
+      <ThemeBulkDownload
+        themeKey={themeKey}
+        tracks={themeDownloadTracks}
+        themeBackgroundUrl={themeBackgroundUrl}
+      />
     </ScrollScreenWrapper>
   );
 }

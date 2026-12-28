@@ -116,6 +116,10 @@ export default function RootLayout() {
 
   // Check Terms and Conditions acceptance
   const termsCheck = useTermsCheck();
+  // The app must not paint the home before the terms gate answers: a first start
+  // resolves from `checking` to needs_acceptance/offline/error, and rendering the
+  // stack in between shows the home for a frame and then the modal on top of it.
+  const termsSettled = termsCheck.status !== 'checking';
 
   // Initialise remote config, translation overrides, and app startup checks on load
   useEffect(() => {
@@ -140,10 +144,10 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    if (fontsReady && (configAnswered || configWaitExpired)) {
+    if (fontsReady && (configAnswered || configWaitExpired) && termsSettled) {
       SplashScreen.hideAsync();
     }
-  }, [fontsReady, configAnswered, configWaitExpired]);
+  }, [fontsReady, configAnswered, configWaitExpired, termsSettled]);
 
   const themeColors = isDark ? RuntimeColors.dark : RuntimeColors.light;
   const baseTheme = isDark ? DarkTheme : DefaultTheme;
@@ -159,17 +163,17 @@ export default function RootLayout() {
     },
   };
 
-  if (!fontsReady || (!configAnswered && !configWaitExpired)) {
+  if (!fontsReady || (!configAnswered && !configWaitExpired) || !termsSettled) {
     return (
       <ThemeProvider value={navTheme}>
-        <AnimatedSplashOverlay isReady={false} />
+        <AnimatedSplashOverlay key="startup-splash" isReady={false} />
       </ThemeProvider>
     );
   }
 
   return (
     <ThemeProvider value={navTheme}>
-      <AnimatedSplashOverlay isReady={true} />
+      <AnimatedSplashOverlay key="app-splash" isReady={true} />
       {!APP_CONFIG.isProduction && <StagingBadge />}
       <AudioPlayerBridge />
       {versionStatus === 'warn' && <UpdateWarningBanner />}

@@ -4,6 +4,7 @@ import { sign } from 'hono/jwt';
 import {
   ExperiencesQuerySchema,
   ProximityBodySchema,
+  absoluteMediaUrl,
   resolveProximity,
   type UserExperienceFormat,
 } from '@sonora/shared';
@@ -168,6 +169,7 @@ experiencesRouter.get(
 
       result.push({
         ...exp,
+        imageUrl: absoluteMediaUrl(exp.imageUrl, baseUrl),
         audioUrl: mappedAudioUrl,
         waypoints: mappedWaypoints,
         mapDocuments: [...globalDocuments, ...(documentsByExperience.get(exp.id) ?? [])],

@@ -5,7 +5,6 @@ export {
   EXPERIENCE_FORMATS,
   INSTRUCTIONS_EXPERIENCES_SLUG as INSTRUCTIONS_SLUG,
   isPlayableExperience,
-  TRACK_IMAGE_KEYS,
   USER_EXPERIENCE_FORMATS,
 } from '@sonora/shared';
 export type {
@@ -15,7 +14,6 @@ export type {
   PlayableExperience,
   Theme,
   TrackExperience,
-  TrackImageKey,
   TripExperience,
   UserExperienceFormat,
   Waypoint,
@@ -34,7 +32,6 @@ export interface LocalTrackMetadata {
   feedbackTrigger?: FeedbackTriggerMode;
   category: string;
   subLabel: string;
-  imageKey: string;
 }
 
 const THEMES_CACHE_KEY = 'themes_list_cache';

@@ -4,6 +4,7 @@ import { create } from 'zustand';
 
 import { AnalyticsService } from '@/services/analytics';
 import { ApiClient } from '@/services/api-client';
+import { cacheContentImage, defaultExperienceCoverUrl } from '@/services/content-images';
 import {
   nativeExperienceAudioUri,
   nativeExperienceDir,
@@ -13,6 +14,7 @@ import {
 } from '@/services/experience-storage';
 import { getDeviceId } from '@/storage/app-storage';
 import { logger } from '@/utils/logger';
+import { withDeadline } from '@/utils/deadline';
 import type { TranslationKeys } from '@/i18n/types';
 
 export type DownloadStatus = 'idle' | 'queued' | 'downloading' | 'completed' | 'error';
@@ -53,6 +55,7 @@ export interface DownloadItem {
   experienceId: string;
   url: string;
   title: string;
+  imageUrl?: string | null;
 }
 
 export interface DownloadManagerState {
@@ -60,10 +63,12 @@ export interface DownloadManagerState {
   queue: DownloadItem[];
   activeCount: number;
   maxConcurrent: number;
+  /** Increments whenever a download completes, so cached content images re-check. */
+  cacheVersion: number;
 }
 
 export interface DownloadManagerActions {
-  enqueue: (experienceId: string, url: string, title: string) => void;
+  enqueue: (experienceId: string, url: string, title: string, imageUrl?: string | null) => void;
   cancel: (experienceId: string) => void;
   getDownload: (experienceId: string) => DownloadEntry | undefined;
   _completeDownload: (experienceId: string, localUri: string) => void;
@@ -111,9 +116,46 @@ interface ActiveDownload {
 // and leave the cancelled entry untouched.
 const activeDownloads = new Map<string, ActiveDownload>();
 
+export const IMAGE_CACHE_TIMEOUT_MS = 5000;
+
+// Content images are supplementary to the audio download: a cover that cannot be
+// cached, or that stalls past the deadline, logs a warning and never fails or
+// blocks the audio's success.
+async function cacheImageWithTimeout(imageUrl: string, label: string): Promise<void> {
+  try {
+    await withDeadline(cacheContentImage(imageUrl), IMAGE_CACHE_TIMEOUT_MS, `${label} timed out`);
+  } catch (err) {
+    logger.warn('Failed to cache content image for download', imageUrl, err);
+  }
+}
+
+let defaultCoverTask: Promise<void> | null = null;
+let defaultCoverCached = false;
+
+function cacheDefaultCover(): void {
+  // Independent and best effort, but coalesced: a first sync of many experiences
+  // issues at most one in-flight default-cover cache, bounded by the same deadline.
+  if (defaultCoverCached || defaultCoverTask) return;
+  const url = defaultExperienceCoverUrl();
+  defaultCoverTask = cacheImageWithTimeout(url, 'default cover cache')
+    .then(() => {
+      defaultCoverCached = true;
+    })
+    .finally(() => {
+      defaultCoverTask = null;
+    });
+}
+
+async function cacheDownloadImage(imageUrl: string | null | undefined): Promise<void> {
+  cacheDefaultCover();
+  if (!imageUrl) return;
+  await cacheImageWithTimeout(imageUrl, 'cover cache');
+}
+
 async function performFileDownload(
   experienceId: string,
   url: string,
+  imageUrl: string | null | undefined,
   onProgress: (progress: number) => void,
   onCancelable: (cancel: () => void) => void,
   isCancelled: () => boolean,
@@ -161,13 +203,17 @@ async function performFileDownload(
     etag = headersLower['x-audio-etag'] || headersLower['etag'];
   }
 
-  if (etag) {
+  if (etag || imageUrl) {
     try {
       const metadataUri = nativeExperienceMetadataUri(experienceId);
-      await FileSystem.writeAsStringAsync(metadataUri, JSON.stringify({ etag, url }));
+      await FileSystem.writeAsStringAsync(metadataUri, JSON.stringify({ etag, url, imageUrl }));
     } catch (err) {
       logger.error('Failed to write metadata for track', experienceId, err);
     }
+  }
+
+  if (!isCancelled()) {
+    await cacheDownloadImage(imageUrl);
   }
 
   return { localUri: result.uri };
@@ -176,6 +222,7 @@ async function performFileDownload(
 async function performWebDownload(
   experienceId: string,
   url: string,
+  imageUrl: string | null | undefined,
   onProgress: (progress: number) => void,
   signal?: AbortSignal,
 ): Promise<{ localUri: string }> {
@@ -193,6 +240,9 @@ async function performWebDownload(
         onProgress(100);
         const localUri = URL.createObjectURL(blob);
         registerWebObjectUrl(experienceId, localUri);
+        if (!signal?.aborted) {
+          await cacheDownloadImage(imageUrl);
+        }
         return { localUri };
       }
     } catch {
@@ -213,6 +263,9 @@ async function performWebDownload(
     const blob = await response.blob();
     const localUri = URL.createObjectURL(blob);
     registerWebObjectUrl(experienceId, localUri);
+    if (!signal?.aborted) {
+      await cacheDownloadImage(imageUrl);
+    }
     return { localUri };
   }
 
@@ -261,10 +314,19 @@ async function performWebDownload(
     throw err;
   }
 
+  if (!signal?.aborted) {
+    await cacheDownloadImage(imageUrl);
+  }
+
   return { localUri };
 }
 
-async function performDownload(experienceId: string, url: string, title: string) {
+async function performDownload(
+  experienceId: string,
+  url: string,
+  title: string,
+  imageUrl?: string | null,
+) {
   const isWeb = Platform.OS === 'web';
 
   AnalyticsService.trackEvent('audio_download_started', { track_id: experienceId, url, title });
@@ -290,10 +352,11 @@ async function performDownload(experienceId: string, url: string, title: string)
 
   try {
     const { localUri } = isWeb
-      ? await performWebDownload(experienceId, url, onProgress, controller?.signal)
+      ? await performWebDownload(experienceId, url, imageUrl, onProgress, controller?.signal)
       : await performFileDownload(
           experienceId,
           url,
+          imageUrl,
           onProgress,
           (cancel) => {
             if (cancelled) return;
@@ -351,7 +414,7 @@ function processQueue(
     });
 
     // Fire-and-forget the actual download
-    performDownload(next.experienceId, next.url, next.title);
+    performDownload(next.experienceId, next.url, next.title, next.imageUrl);
 
     state = get(); // Refresh state for next loop iteration
   }
@@ -362,8 +425,9 @@ export const useDownloadManagerStore = create<DownloadManagerStore>((set, get) =
   queue: [],
   activeCount: 0,
   maxConcurrent: 3,
+  cacheVersion: 0,
 
-  enqueue: (experienceId: string, url: string, title: string) => {
+  enqueue: (experienceId: string, url: string, title: string, imageUrl?: string | null) => {
     const existing = get().downloads[experienceId];
     if (existing && (existing.status === 'downloading' || existing.status === 'completed')) {
       return;
@@ -398,11 +462,11 @@ export const useDownloadManagerStore = create<DownloadManagerStore>((set, get) =
         },
         activeCount: get().activeCount + 1,
       });
-      performDownload(experienceId, url, title);
+      performDownload(experienceId, url, title, imageUrl);
     } else {
       // Add to FIFO queue
       set({
-        queue: [...get().queue, { experienceId, url, title }],
+        queue: [...get().queue, { experienceId, url, title, imageUrl }],
       });
     }
   },
@@ -465,6 +529,7 @@ export const useDownloadManagerStore = create<DownloadManagerStore>((set, get) =
         },
       },
       activeCount: get().activeCount - 1,
+      cacheVersion: get().cacheVersion + 1,
     });
 
     processQueue(get, set);

@@ -1,4 +1,5 @@
-import { TRACK_IMAGE_KEYS, en, es } from '@sonora/shared';
+import { en, es } from '@sonora/shared';
+import { existsSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -19,6 +20,63 @@ import {
   stagingShowcaseWaypoints,
   stagingTestExperiences,
 } from '../seed-staging-data';
+
+const CONTENT_IMAGES_DIR = path.join(
+  __dirname,
+  '..',
+  '..',
+  '..',
+  '..',
+  '..',
+  'assets',
+  'content-images',
+);
+
+function localPath(publicPath: string): string {
+  return path.join(CONTENT_IMAGES_DIR, publicPath.replace('/media/public/', ''));
+}
+
+function committedContentImages(dir: string, prefix = ''): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
+    return entry.isDirectory()
+      ? committedContentImages(path.join(dir, entry.name), relative)
+      : [relative];
+  });
+}
+
+describe('content images — seed paths match committed assets', () => {
+  it('points every seeded experience cover at an existing file under assets/content-images', () => {
+    for (const e of [...baseExperiences, ...stagingOnlyExperiences]) {
+      expect(e.imageUrl.startsWith('/media/public/experiences/covers/'), e.slug).toBe(true);
+      expect(existsSync(localPath(e.imageUrl)), `${e.slug}: ${e.imageUrl}`).toBe(true);
+    }
+  });
+
+  it('points every seeded theme background at an existing file under assets/content-images', () => {
+    const backgrounds = defaultThemes
+      .map((theme) => theme.backgroundImageUrl)
+      .filter((value): value is string => Boolean(value));
+    expect(backgrounds.length).toBeGreaterThan(0);
+    for (const background of backgrounds) {
+      expect(existsSync(localPath(background)), background).toBe(true);
+    }
+  });
+
+  it('leaves no committed content image orphaned from the seed', () => {
+    const referenced = new Set(
+      [
+        ...[...baseExperiences, ...stagingOnlyExperiences].map((e) => e.imageUrl),
+        ...defaultThemes.map((theme) => theme.backgroundImageUrl),
+      ]
+        .filter((value): value is string => Boolean(value))
+        .map((publicPath) => publicPath.replace('/media/public/', '')),
+    );
+    for (const file of committedContentImages(CONTENT_IMAGES_DIR)) {
+      expect(referenced.has(file), file).toBe(true);
+    }
+  });
+});
 
 /**
  * `assertSeedEnv` calls `process.exit`. It is mocked to throw so the exit code
@@ -93,9 +151,10 @@ describe('stagingTestExperiences — staging test-data contract', () => {
     }
   });
 
-  it('uses a valid TRACK_IMAGE_KEYS value for every row', () => {
+  it('uses a committed cover path for every row', () => {
     for (const e of stagingTestExperiences) {
-      expect(TRACK_IMAGE_KEYS as readonly string[]).toContain(e.imageKey);
+      expect(e.imageUrl.startsWith('/media/public/experiences/covers/'), e.slug).toBe(true);
+      expect(existsSync(localPath(e.imageUrl)), `${e.slug}: ${e.imageUrl}`).toBe(true);
     }
   });
 
@@ -167,7 +226,8 @@ describe('stagingShowcaseExperiences — the showcase piece', () => {
     expect(deriva.audioUrl).toBe(STAGING_AUDIO_KEY);
     expect(deriva.durationSeconds).toBe(180);
     for (const e of stagingShowcaseExperiences) {
-      expect(TRACK_IMAGE_KEYS as readonly string[]).toContain(e.imageKey);
+      expect(e.imageUrl.startsWith('/media/public/experiences/covers/'), e.slug).toBe(true);
+      expect(existsSync(localPath(e.imageUrl)), `${e.slug}: ${e.imageUrl}`).toBe(true);
     }
   });
 
@@ -178,6 +238,27 @@ describe('stagingShowcaseExperiences — the showcase piece', () => {
     );
     expect(new Set(all.map((e) => e.id)).size).toBe(all.length);
     expect(new Set(all.map((e) => e.slug)).size).toBe(all.length);
+  });
+});
+
+describe('seed rows use public content-image paths', () => {
+  it('gives every base and staging experience a public cover path', () => {
+    for (const e of [...baseExperiences, ...stagingOnlyExperiences]) {
+      expect(e.imageUrl, e.slug).toBe(
+        `/media/public/experiences/covers/${path.basename(e.imageUrl)}`,
+      );
+      expect(existsSync(localPath(e.imageUrl)), `${e.slug}: ${e.imageUrl}`).toBe(true);
+    }
+  });
+
+  it('gives the somos-raices theme its public background URL and leaves other themes without one', () => {
+    const somosRaices = defaultThemes.find((theme) => theme.key === 'somos-raices');
+    expect(somosRaices?.backgroundImageUrl).toBe(
+      '/media/public/themes/somos-raices-background.jpg',
+    );
+    for (const theme of defaultThemes.filter((theme) => theme.key !== 'somos-raices')) {
+      expect(theme.backgroundImageUrl ?? null).toBeNull();
+    }
   });
 });
 

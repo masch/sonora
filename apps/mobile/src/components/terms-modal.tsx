@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
-import { Platform, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { TermsResponse } from '@sonora/shared';
 import { ThemedText } from '@/components/themed-text';
 import { ModalPrimitive } from '@/components/ui/modal-primitive';
-import { DEFAULT_TRACK_IMAGE, SONORA_TRACKS_BG } from '@/constants/images';
+import { Button } from '@/components/ui/button';
+import { SONORA_TRACKS_BG } from '@/constants/images';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useAppTranslation } from '@/hooks/use-translation';
 import type { TermsBlockingError } from '@/hooks/use-terms-check';
-import { TwPressable, TwView, TwScrollView } from '@/tw';
+import { TwView, TwScrollView } from '@/tw';
 import { TwImage } from '@/tw/image';
 
 export interface TermsModalProps {
@@ -29,10 +30,7 @@ function renderMarkdownContent(content: string) {
 
     if (trimmed.startsWith('# ')) {
       return (
-        <ThemedText
-          key={pIdx}
-          className="text-lg font-bold text-zinc-900 dark:text-zinc-100 mb-3 leading-snug"
-        >
+        <ThemedText key={pIdx} className="text-lg font-bold text-text mb-3 leading-snug">
           {trimmed.replace(/^#\s+/, '')}
         </ThemedText>
       );
@@ -40,10 +38,7 @@ function renderMarkdownContent(content: string) {
 
     if (trimmed.startsWith('## ')) {
       return (
-        <ThemedText
-          key={pIdx}
-          className="text-base font-semibold text-zinc-900 dark:text-zinc-100 mb-2 leading-snug"
-        >
+        <ThemedText key={pIdx} className="text-base font-semibold text-text mb-2 leading-snug">
           {trimmed.replace(/^##\s+/, '')}
         </ThemedText>
       );
@@ -58,17 +53,11 @@ function renderMarkdownContent(content: string) {
 
           const parts = lineTrimmed.split(/(\*\*.*?\*\*)/g);
           return (
-            <ThemedText
-              key={lIdx}
-              className="text-sm leading-relaxed text-zinc-800 dark:text-zinc-200"
-            >
+            <ThemedText key={lIdx} className="text-sm leading-relaxed text-text">
               {parts.map((part, partIdx) => {
                 if (part.startsWith('**') && part.endsWith('**')) {
                   return (
-                    <ThemedText
-                      key={partIdx}
-                      className="font-bold text-zinc-900 dark:text-zinc-100 text-sm"
-                    >
+                    <ThemedText key={partIdx} className="font-bold text-text text-sm">
                       {part.slice(2, -2)}
                     </ThemedText>
                   );
@@ -93,6 +82,7 @@ export function TermsModal({
 }: TermsModalProps) {
   const { t } = useAppTranslation();
   const colors = useThemeColors();
+  const insets = useSafeAreaInsets();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const cardBg = colors.homeExploreTracksBg + 'F2';
@@ -122,20 +112,12 @@ export function TermsModal({
           alt=""
         />
 
-        {/* Top Cover Banner */}
-        <TwView className="relative w-full h-32 sm:h-44 overflow-hidden bg-zinc-900">
-          <TwImage
-            source={DEFAULT_TRACK_IMAGE}
-            className="w-full h-full"
-            contentFit="cover"
-            alt=""
-          />
-          <TwView className="absolute inset-0 bg-black/20" />
-        </TwView>
-
-        {/* SafeArea and Main Card */}
-        <SafeAreaView edges={['bottom']} style={{ flex: 1, width: '100%', alignItems: 'center' }}>
-          <TwView className="flex-1 w-full max-w-2xl px-4 pb-4 -mt-6 z-10 self-center">
+        {/* Safe area and main card */}
+        <TwView
+          className="flex-1 w-full items-center"
+          style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
+        >
+          <TwView className="flex-1 w-full max-w-2xl px-4 pt-6 pb-4 z-10 self-center">
             <TwView
               style={{ backgroundColor: cardBg, borderColor: colors.border }}
               className="flex-1 w-full border px-4 py-5 rounded-[28px] shadow-lg backdrop-blur-md justify-between"
@@ -158,21 +140,15 @@ export function TermsModal({
                     {blockingError.description}
                   </ThemedText>
                   <TwView className="w-full max-w-xs">
-                    <TwView className="bg-emerald-500 rounded-xl overflow-hidden shadow-sm">
-                      <TwPressable
-                        testID="terms-retry-button"
-                        accessibilityLabel={t('terms.retry')}
-                        className="py-3.5 items-center active:opacity-80"
-                        onPress={onRetry}
-                      >
-                        <ThemedText
-                          themeColor="background"
-                          className="text-white font-extrabold text-sm"
-                        >
-                          {t('terms.retry')}
-                        </ThemedText>
-                      </TwPressable>
-                    </TwView>
+                    <Button
+                      testID="terms-retry-button"
+                      accessibilityLabel={t('terms.retry')}
+                      label={t('terms.retry')}
+                      variant="primary"
+                      size="lg"
+                      className="w-full"
+                      onPress={onRetry}
+                    />
                   </TwView>
                 </TwView>
               ) : (
@@ -216,52 +192,34 @@ export function TermsModal({
 
                   {/* Error Notification */}
                   {error && (
-                    <TwView className="my-1.5 p-2.5 bg-red-500/10 border border-red-500/30 rounded-xl">
+                    <TwView className="my-1.5 p-2.5 bg-error/10 border border-error/30 rounded-xl">
                       <ThemedText
                         testID="terms-error-message"
-                        className="text-red-500 text-xs text-center font-semibold"
+                        className="text-error text-xs text-center font-semibold"
                       >
                         {error}
                       </ThemedText>
                     </TwView>
                   )}
 
-                  {/* Emerald Action Button */}
                   <TwView className="w-full self-stretch mt-2">
-                    <TwView className="bg-emerald-500 rounded-xl overflow-hidden shadow-sm">
-                      <TwPressable
-                        testID="terms-accept-button"
-                        accessibilityLabel={t('terms.accept')}
-                        className="py-3.5 items-center active:opacity-80"
-                        disabled={isSubmitting}
-                        onPress={handleAccept}
-                      >
-                        {isSubmitting ? (
-                          <TwView className="flex-row items-center gap-2">
-                            <ActivityIndicator size="small" color="#ffffff" />
-                            <ThemedText
-                              themeColor="background"
-                              className="text-white font-extrabold text-base"
-                            >
-                              {t('terms.accepting')}
-                            </ThemedText>
-                          </TwView>
-                        ) : (
-                          <ThemedText
-                            themeColor="background"
-                            className="text-white font-extrabold text-base"
-                          >
-                            {t('terms.accept')}
-                          </ThemedText>
-                        )}
-                      </TwPressable>
-                    </TwView>
+                    <Button
+                      testID="terms-accept-button"
+                      accessibilityLabel={t('terms.accept')}
+                      label={isSubmitting ? t('terms.accepting') : t('terms.accept')}
+                      variant="primary"
+                      size="lg"
+                      className="w-full"
+                      loading={isSubmitting}
+                      disabled={isSubmitting}
+                      onPress={handleAccept}
+                    />
                   </TwView>
                 </>
               )}
             </TwView>
           </TwView>
-        </SafeAreaView>
+        </TwView>
       </TwView>
     </ModalPrimitive>
   );

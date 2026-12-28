@@ -242,8 +242,22 @@ describe('GET /experiences', () => {
 
   it('filters out unpublished experiences via where(eq(published, true)) and exposes the published field', async () => {
     const expMock = [
-      { id: 'exp-1', title: 'Free Trip', free: true, audioUrl: 'free-audio.mp3', published: true },
-      { id: 'exp-2', title: 'Paid Trip', free: false, audioUrl: 'paid-audio.mp3', published: true },
+      {
+        id: 'exp-1',
+        title: 'Free Trip',
+        free: true,
+        audioUrl: 'free-audio.mp3',
+        published: true,
+        imageUrl: '/media/public/experiences/covers/trips-deriva-centro-cover.jpg',
+      },
+      {
+        id: 'exp-2',
+        title: 'Paid Trip',
+        free: false,
+        audioUrl: 'paid-audio.mp3',
+        published: true,
+        imageUrl: '/media/public/experiences/covers/trips-deriva-centro-cover.jpg',
+      },
     ];
     const waypointsMock: any[] = [];
     const accessesMock: any[] = [];
@@ -282,6 +296,7 @@ describe('GET /experiences', () => {
         free: true,
         audioUrl: 'free-audio.mp3',
         published: true,
+        imageUrl: '/media/public/experiences/covers/trips-deriva-centro-cover.jpg',
         geoMode: 'formatDefaultRadius',
         radiusMeters: null,
       },
@@ -316,6 +331,40 @@ describe('GET /experiences', () => {
     expect(body[0]).toHaveProperty('radiusMeters', null);
   });
 
+  it('returns imageUrl as an absolute url resolved against the request origin', async () => {
+    const expMock = [
+      {
+        id: 'exp-image',
+        title: 'Image Trip',
+        free: true,
+        audioUrl: 'free-audio.mp3',
+        published: true,
+        imageUrl: '/media/public/experiences/covers/trips-deriva-centro-cover.jpg',
+      },
+    ];
+    let queryCallCount = 0;
+    mockDb.then = vi.fn().mockImplementation((resolve) => {
+      queryCallCount++;
+      if (queryCallCount === 1) return Promise.resolve(expMock).then(resolve);
+      return Promise.resolve([]).then(resolve);
+    });
+
+    setDbClient(mockDb);
+
+    const res = await app.request(
+      '/experiences',
+      { headers: { 'X-Device-Id': '550e8400-e29b-4a4a-a716-446655440000' } },
+      env,
+    );
+
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as any[];
+    expect(body).toHaveLength(1);
+    expect(body[0].imageUrl).toBe(
+      'http://localhost/media/public/experiences/covers/trips-deriva-centro-cover.jpg',
+    );
+  });
+
   it('surfaces credits on experience via the ...exp spread', async () => {
     const expMock = [
       {
@@ -324,6 +373,7 @@ describe('GET /experiences', () => {
         free: true,
         audioUrl: 'free-audio.mp3',
         published: true,
+        imageUrl: '/media/public/experiences/covers/trips-deriva-centro-cover.jpg',
         credits: [
           { role: 'Realización', names: 'Grupo Arquitectura del juego' },
           { role: 'Edición musical', names: 'Max Delanian' },
@@ -365,8 +415,22 @@ describe('GET /experiences', () => {
 
   it('lists experiences and maps waypoints and free audio urls', async () => {
     const expMock = [
-      { id: 'exp-1', title: 'Free Trip', free: true, audioUrl: 'free-audio.mp3', published: true },
-      { id: 'exp-2', title: 'Paid Trip', free: false, audioUrl: 'paid-audio.mp3', published: true },
+      {
+        id: 'exp-1',
+        title: 'Free Trip',
+        free: true,
+        audioUrl: 'free-audio.mp3',
+        published: true,
+        imageUrl: '/media/public/experiences/covers/trips-deriva-centro-cover.jpg',
+      },
+      {
+        id: 'exp-2',
+        title: 'Paid Trip',
+        free: false,
+        audioUrl: 'paid-audio.mp3',
+        published: true,
+        imageUrl: '/media/public/experiences/covers/trips-deriva-centro-cover.jpg',
+      },
     ];
     const waypointsMock: any[] = [];
     const accessesMock: any[] = [];
@@ -404,7 +468,13 @@ describe('GET /experiences', () => {
 
   it('grants access to paid experience if device has access log', async () => {
     const expMock = [
-      { id: 'exp-paid', title: 'Paid Trip', free: false, audioUrl: 'paid-audio.mp3' },
+      {
+        id: 'exp-paid',
+        title: 'Paid Trip',
+        free: false,
+        audioUrl: 'paid-audio.mp3',
+        imageUrl: '/media/public/experiences/covers/trips-deriva-centro-cover.jpg',
+      },
     ];
     const accessesMock = [{ experienceId: 'exp-paid' }];
     const purchasesMock: any[] = [];
@@ -437,7 +507,13 @@ describe('GET /experiences', () => {
 
   it('grants access to paid experience if device has approved purchase record', async () => {
     const expMock = [
-      { id: 'exp-paid', title: 'Paid Trip', free: false, audioUrl: 'paid-audio.mp3' },
+      {
+        id: 'exp-paid',
+        title: 'Paid Trip',
+        free: false,
+        audioUrl: 'paid-audio.mp3',
+        imageUrl: '/media/public/experiences/covers/trips-deriva-centro-cover.jpg',
+      },
     ];
     const accessesMock: any[] = [];
     const purchasesMock = [{ experienceId: 'exp-paid' }];
@@ -470,7 +546,13 @@ describe('GET /experiences', () => {
 
   it('grants access if email matches approved purchase even if device ID differs', async () => {
     const expMock = [
-      { id: 'exp-paid', title: 'Paid Trip', free: false, audioUrl: 'paid-audio.mp3' },
+      {
+        id: 'exp-paid',
+        title: 'Paid Trip',
+        free: false,
+        audioUrl: 'paid-audio.mp3',
+        imageUrl: '/media/public/experiences/covers/trips-deriva-centro-cover.jpg',
+      },
     ];
     const accessesMock: any[] = [];
     const purchasesMock = [{ experienceId: 'exp-paid' }];
@@ -503,7 +585,13 @@ describe('GET /experiences', () => {
 
   it('grants access if email matches registered free_downloads record', async () => {
     const expMock = [
-      { id: 'exp-paid', title: 'Paid Trip', free: false, audioUrl: 'paid-audio.mp3' },
+      {
+        id: 'exp-paid',
+        title: 'Paid Trip',
+        free: false,
+        audioUrl: 'paid-audio.mp3',
+        imageUrl: '/media/public/experiences/covers/trips-deriva-centro-cover.jpg',
+      },
     ];
     const accessesMock: any[] = [];
     const purchasesMock: any[] = [];
@@ -536,7 +624,13 @@ describe('GET /experiences', () => {
 
   it('denies access if purchase status is pending or rejected and not in free_downloads', async () => {
     const expMock = [
-      { id: 'exp-paid', title: 'Paid Trip', free: false, audioUrl: 'paid-audio.mp3' },
+      {
+        id: 'exp-paid',
+        title: 'Paid Trip',
+        free: false,
+        audioUrl: 'paid-audio.mp3',
+        imageUrl: '/media/public/experiences/covers/trips-deriva-centro-cover.jpg',
+      },
     ];
     const accessesMock: any[] = [];
     const purchasesMock: any[] = [];
@@ -590,7 +684,16 @@ describe('GET /experiences reference documents', () => {
   });
 
   it('returns published global and bound documents, and skips bindings of unpublished ones', async () => {
-    const expMock = [{ id: 'exp-1', title: 'Trip', free: true, audioUrl: null, published: true }];
+    const expMock = [
+      {
+        id: 'exp-1',
+        title: 'Trip',
+        free: true,
+        audioUrl: null,
+        published: true,
+        imageUrl: '/media/public/experiences/covers/trips-deriva-centro-cover.jpg',
+      },
+    ];
     const publishedDocuments = [
       { id: 'doc-global', key: 'bosque', scope: 'global', zIndex: 0, version: 1, collection },
       { id: 'doc-bound', key: 'sendero', scope: 'experience', zIndex: 0, version: 2, collection },
@@ -637,7 +740,14 @@ describe('GET /experiences reference documents', () => {
 
   it('bounds the document bindings query to the experiences it returns', async () => {
     const expMock = [
-      { id: 'exp-in-payload', title: 'Trip', free: true, audioUrl: null, published: true },
+      {
+        id: 'exp-in-payload',
+        title: 'Trip',
+        free: true,
+        audioUrl: null,
+        published: true,
+        imageUrl: '/media/public/experiences/covers/trips-deriva-centro-cover.jpg',
+      },
     ];
 
     let queryCallCount = 0;

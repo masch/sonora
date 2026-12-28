@@ -23,7 +23,8 @@ describe('configureCors middleware', () => {
         headers: {
           Origin: 'http://localhost:8082',
           'Access-Control-Request-Method': 'POST',
-          'Access-Control-Request-Headers': 'x-signature, x-timestamp, x-nonce, retry-after',
+          'Access-Control-Request-Headers':
+            'x-signature, x-timestamp, x-nonce, retry-after, if-none-match',
         },
       }),
     );
@@ -33,6 +34,7 @@ describe('configureCors middleware', () => {
     expect(allowHeaders).toContain('x-timestamp');
     expect(allowHeaders).toContain('x-nonce');
     expect(allowHeaders).toContain('retry-after');
+    expect(allowHeaders).toContain('if-none-match');
   });
 
   it('includes Retry-After in Access-Control-Expose-Headers on POST', async () => {

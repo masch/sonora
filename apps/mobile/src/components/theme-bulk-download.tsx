@@ -7,6 +7,7 @@ import { BottomModal } from '@/components/ui/bottom-modal';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/hooks/use-confirm';
 import { useAppTranslation } from '@/hooks/use-translation';
+import { cacheContentImage } from '@/services/content-images';
 import {
   fetchTrackSizeBytes,
   isBulkDownloadTheme,
@@ -18,6 +19,7 @@ import { useRemoteConfigStore } from '@/store/remote-config-store';
 import { TwView } from '@/tw';
 import { evaluateBatchGeofence, type GeofenceVerdict } from '@/utils/experience-geofence';
 import { formatBytes } from '@/utils/format-bytes';
+import { logger } from '@/utils/logger';
 import type { GeoMode } from '@sonora/shared';
 
 export interface ThemeDownloadTrack {
@@ -29,11 +31,13 @@ export interface ThemeDownloadTrack {
   geoMode: GeoMode;
   radiusMeters: number | null;
   geofenceBypassable?: boolean;
+  imageUrl?: string | null;
 }
 
 export interface ThemeBulkDownloadProps {
   themeKey?: string;
   tracks: ThemeDownloadTrack[];
+  themeBackgroundUrl?: string | null;
 }
 
 interface TrackGroups {
@@ -73,7 +77,21 @@ function classifyTracks(
 function enqueueTracks(list: ThemeDownloadTrack[]): void {
   const manager = useDownloadManagerStore.getState();
   for (const track of list) {
-    if (track.audioUrl) manager.enqueue(track.id, track.audioUrl, track.title);
+    if (!track.audioUrl) continue;
+    if (track.imageUrl) {
+      manager.enqueue(track.id, track.audioUrl, track.title, track.imageUrl);
+    } else {
+      manager.enqueue(track.id, track.audioUrl, track.title);
+    }
+  }
+}
+
+async function cacheThemeBackground(imageUrl: string | null | undefined): Promise<void> {
+  if (!imageUrl) return;
+  try {
+    await cacheContentImage(imageUrl);
+  } catch (err) {
+    logger.warn('Failed to cache theme background image', imageUrl, err);
   }
 }
 
@@ -129,16 +147,26 @@ function cancelInProgressTracks(inProgress: ThemeDownloadTrack[], downloads: Dow
  * nothing and runs no hooks. It plugs into the same download manager as the
  * per-track button, so a track downloaded by hand is never downloaded again.
  */
-export function ThemeBulkDownload({ themeKey, tracks }: ThemeBulkDownloadProps) {
+export function ThemeBulkDownload({
+  themeKey,
+  tracks,
+  themeBackgroundUrl,
+}: ThemeBulkDownloadProps) {
   const enabled = isBulkDownloadTheme(themeKey);
   const eligible = useMemo(() => tracks.filter((track) => Boolean(track.audioUrl)), [tracks]);
 
   if (!enabled || eligible.length === 0) return null;
 
-  return <ThemeBulkDownloadContent tracks={eligible} />;
+  return <ThemeBulkDownloadContent tracks={eligible} themeBackgroundUrl={themeBackgroundUrl} />;
 }
 
-function ThemeBulkDownloadContent({ tracks }: { tracks: ThemeDownloadTrack[] }) {
+function ThemeBulkDownloadContent({
+  tracks,
+  themeBackgroundUrl,
+}: {
+  tracks: ThemeDownloadTrack[];
+  themeBackgroundUrl?: string | null;
+}) {
   const { t, language } = useAppTranslation();
   const isFocused = useIsFocused();
   const downloads = useDownloadManagerStore((state) => state.downloads);
@@ -243,6 +271,7 @@ function ThemeBulkDownloadContent({ tracks }: { tracks: ThemeDownloadTrack[] }) 
 
   const completeAccept = () => {
     enqueueTracks(groups.missing);
+    void cacheThemeBackground(themeBackgroundUrl);
     setStarted(true);
     setDismissed(true);
     setFailedDismissed(false);
@@ -412,7 +441,7 @@ function ThemeDownloadPromptModal({
             label={t('experiences.themeDownload.dismiss')}
             accessibilityLabel={t('experiences.themeDownload.dismiss')}
             testID="theme-download-dismiss"
-            variant="ghost"
+            variant="outline"
           />
         </TwView>
       }
@@ -463,18 +492,18 @@ function ThemeDownloadCancelConfirmation({
       footer={
         <TwView className="gap-2">
           <Button
-            onPress={onConfirm}
-            label={t('experiences.themeDownload.cancel')}
-            accessibilityLabel={t('experiences.themeDownload.cancel')}
-            testID="theme-download-cancel-confirm"
-            variant="secondary"
-          />
-          <Button
             onPress={onDismiss}
             label={t('experiences.themeDownload.keepDownloading')}
             accessibilityLabel={t('experiences.themeDownload.keepDownloading')}
             testID="theme-download-cancel-dismiss"
-            variant="ghost"
+            variant="primary"
+          />
+          <Button
+            onPress={onConfirm}
+            label={t('experiences.themeDownload.cancel')}
+            accessibilityLabel={t('experiences.themeDownload.cancel')}
+            testID="theme-download-cancel-confirm"
+            variant="outline"
           />
         </TwView>
       }
@@ -519,12 +548,29 @@ function ThemeDownloadStatus({
   const rows = tracks
     .map((track) => ({ track, state: fileState(track, downloads, storedIds) }))
     .filter((row): row is { track: ThemeDownloadTrack; state: FileRowState } => row.state !== null);
+  const overallProgress =
+    total > 0
+      ? Math.min(
+          100,
+          Math.round(
+            rows.reduce((sum, { state }) => {
+              if (state.kind === 'completed') return sum + 100;
+              if (state.kind === 'downloading') return sum + state.progress;
+              return sum;
+            }, 0) / total,
+          ),
+        )
+      : 0;
 
   return (
     <BottomModal
       visible
       onDismiss={onDismiss}
-      title={t('experiences.themeDownload.statusTitle')}
+      title={
+        downloading
+          ? t('experiences.themeDownload.statusTitleDownloading')
+          : t('experiences.themeDownload.statusTitle')
+      }
       showCloseButton={!downloading}
       closeButtonTestID="theme-download-status-close"
       accessibilityLabel={t('experiences.themeDownload.statusTitle')}
@@ -536,7 +582,7 @@ function ThemeDownloadStatus({
               label={t('experiences.themeDownload.cancel')}
               accessibilityLabel={t('experiences.themeDownload.cancel')}
               testID="theme-download-cancel"
-              variant="ghost"
+              variant="outline"
             />
           )}
           {showFailed && (
@@ -545,7 +591,7 @@ function ThemeDownloadStatus({
               label={t('experiences.themeDownload.retry')}
               accessibilityLabel={t('experiences.themeDownload.retry')}
               testID="theme-download-retry"
-              variant="secondary"
+              variant="primary"
             />
           )}
         </TwView>
@@ -553,9 +599,32 @@ function ThemeDownloadStatus({
     >
       <TwView className="gap-3" testID="theme-download-status">
         {inProgressCount > 0 && (
-          <ThemedText type="small" themeColor="textSecondary">
-            {t('experiences.themeDownload.progress', { done: completedCount, total })}
-          </ThemedText>
+          <TwView className="gap-2">
+            <TwView className="flex-row items-baseline justify-between gap-3">
+              <ThemedText type="small" themeColor="textSecondary">
+                {t('experiences.themeDownload.progress', {
+                  done: completedCount,
+                  total,
+                })}
+              </ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {t('experiences.themeDownload.progressPercent', { value: overallProgress })}
+              </ThemedText>
+            </TwView>
+            <TwView
+              testID="theme-download-progress-bar"
+              accessibilityRole="progressbar"
+              accessibilityLabel={t('experiences.themeDownload.statusTitleDownloading')}
+              accessibilityValue={{ min: 0, max: 100, now: overallProgress }}
+              className="h-2 rounded-full overflow-hidden bg-backgroundSelected"
+            >
+              <TwView
+                testID="theme-download-progress-bar-fill"
+                className="h-full rounded-full bg-emerald-500"
+                style={{ width: `${overallProgress}%` }}
+              />
+            </TwView>
+          </TwView>
         )}
         {showFailed && (
           <ThemedText type="small" themeColor="textSecondary">

@@ -15,6 +15,7 @@
   --color-backgroundSelected: #dfd7c8;
   --color-textSecondary: #76706b;
   --color-link: #8a6e53;
+  --color-error: #ef4444;
 
   --text-xs: 0.875rem; /* 14px from 16px */
   --text-sm: 1rem; /* 16px from 18px */
