@@ -8,9 +8,8 @@ import {
 } from '@sonora/shared';
 
 import { ThemedText } from '@/components/themed-text';
-import { Button } from '@/components/ui/button';
+import { OutlineIconButton, PrimaryButton } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
-import { IconButton } from '@/components/ui/icon-button';
 import LoadingView from '@/components/loading-view';
 import { useMapViewConfig } from '@/hooks/use-map-view-config';
 import { useAppTranslation, type TranslationKeys } from '@/hooks/use-translation';
@@ -136,9 +135,8 @@ function WorldMapOverlay({
           itself, and a walker who wants to read the names underneath the experiences flips
           it without leaving the frame. */}
       {labelsToggleAllowed && (
-        <IconButton
+        <OutlineIconButton
           onPress={onToggleLabels}
-          variant="outline"
           size="sm"
           className="absolute top-3 right-3 bg-white/95 dark:bg-zinc-800/95 shadow-md z-20 border-0"
           accessibilityLabel={showLabels ? t('map.hideLabels') : t('map.showLabels')}
@@ -302,11 +300,10 @@ export default function WorldMap({ centerOnSelect = false, testID = 'world-map' 
         className="h-[400px] w-full items-center justify-center gap-2 px-4"
       >
         <ThemedText>{t('map.offlineTitle')}</ThemedText>
-        <Button
+        <PrimaryButton
           label={t('common.retry')}
           accessibilityLabel={t('common.retry')}
           testID="world-map-retry"
-          variant="primary"
           size="sm"
           onPress={retry}
         />

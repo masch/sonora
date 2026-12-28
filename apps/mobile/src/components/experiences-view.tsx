@@ -5,7 +5,7 @@ import { Icon } from '@/components/icon';
 import LoadingView from '@/components/loading-view';
 import { ScrollScreenWrapper } from '@/components/screen-wrapper';
 import { ThemedText } from '@/components/themed-text';
-import { Button } from '@/components/ui/button';
+import { PrimaryButton } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { SONORA_TRACKS_BG, SONORA_TRIP_BG } from '@/constants/images';
 import { HOME_THEME_KEYS } from '@/constants/home-sections';
@@ -109,12 +109,11 @@ export default function ExperiencesScreen({
             {t('experiences.errorLoading')}
           </ThemedText>
 
-          <Button
+          <PrimaryButton
             onPress={() => loadData()}
             label={t('experiences.retry')}
             accessibilityLabel={t('experiences.retry')}
             testID="experiences-retry-button"
-            variant="primary"
           />
         </TwView>
       </ScrollScreenWrapper>

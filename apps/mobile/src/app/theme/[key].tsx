@@ -1,5 +1,5 @@
 import ExperiencesScreen from '@/components/experiences-view';
-import { IconButton } from '@/components/ui/icon-button';
+import { GhostIconButton } from '@/components/ui/icon-button';
 import { ROUTES } from '@/constants/routes';
 import { useAppTranslation } from '@/hooks/use-translation';
 import { detailBackAction } from '@/utils/detail-back';
@@ -19,9 +19,8 @@ export default function ThemeScreen() {
    * shared decision (pop what can be popped, otherwise go home) is `detailBackAction`.
    */
   const renderBackButton = () => (
-    <IconButton
+    <GhostIconButton
       onPress={() => detailBackAction(router, ROUTES.PATH.HOME)}
-      variant="ghost"
       size="sm"
       className="ml-1"
       accessibilityLabel={t('common.back')}

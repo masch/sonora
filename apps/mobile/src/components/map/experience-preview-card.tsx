@@ -10,7 +10,7 @@ import { TwView } from '@/tw';
 
 import { ThemedText } from '@/components/themed-text';
 import { BottomModal } from '@/components/ui/bottom-modal';
-import { Button } from '@/components/ui/button';
+import { OutlineButton, PrimaryButton } from '@/components/ui/button';
 
 export interface ExperiencePreviewCardProps {
   /** The experience a tap selected, or null while nothing is selected. */
@@ -108,20 +108,18 @@ export default function ExperiencePreviewCard({
           )}
 
           {onBackToList && (
-            <Button
+            <OutlineButton
               label={t('map.world.backToList')}
               accessibilityLabel={t('map.world.backToList')}
               testID="experience-preview-back-to-list"
-              variant="outline"
               icon={{ ios: 'arrow.left', android: 'arrow_back', web: 'arrow_back' }}
               onPress={onBackToList}
             />
           )}
-          <Button
+          <PrimaryButton
             label={t('map.world.open')}
             accessibilityLabel={t('map.world.open')}
             testID="experience-preview-open"
-            variant="primary"
             icon={{ ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' }}
             onPress={openExperience}
           />

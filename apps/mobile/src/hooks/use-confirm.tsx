@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 
 import { BottomModal } from '@/components/ui/bottom-modal';
-import { Button } from '@/components/ui/button';
+import { OutlineButton, PrimaryButton } from '@/components/ui/button';
 import { ThemedText } from '@/components/themed-text';
 import { TwView } from '@/tw';
 
@@ -70,18 +70,16 @@ export function useConfirm(): ConfirmResult {
       footer={
         <TwView className="flex-row gap-3">
           {options.cancelLabel && (
-            <Button
+            <OutlineButton
               className="flex-1"
-              variant="outline"
               onPress={handleDismiss}
               testID="confirm-cancel-button"
               accessibilityLabel={options.cancelLabel}
               label={options.cancelLabel}
             />
           )}
-          <Button
+          <PrimaryButton
             className={`flex-1 ${options.destructive ? 'bg-red-500 active:bg-red-600' : 'bg-blue-500 active:bg-blue-600'}`}
-            variant="primary"
             onPress={handleConfirm}
             testID={options.destructive ? 'confirm-destructive-button' : 'confirm-button'}
             accessibilityLabel={options.confirmLabel}

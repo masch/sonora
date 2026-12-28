@@ -18,7 +18,7 @@ import {
 } from '@sonora/shared';
 
 import LoadingView from '@/components/loading-view';
-import { Button } from '@/components/ui/button';
+import { PrimaryButton } from '@/components/ui/button';
 import { ThemedText } from '@/components/themed-text';
 import { useMapArchiveFile, type MapArchiveFileState } from '@/hooks/use-map-archive-file';
 import { useAppTranslation, type TranslationKeys } from '@/hooks/use-translation';
@@ -402,11 +402,10 @@ function MapFailureSurface({ code, onRetry, testID, className }: MapFailureSurfa
         {t(ERROR_MESSAGE_KEYS[code])}
       </ThemedText>
       {/* Each wait starts over on its own, so the other one is never thrown away. */}
-      <Button
+      <PrimaryButton
         label={t('common.retry')}
         accessibilityLabel={t('common.retry')}
         testID="experience-map-retry"
-        variant="primary"
         size="sm"
         onPress={onRetry}
       />

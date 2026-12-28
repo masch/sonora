@@ -147,4 +147,27 @@ export function IconButton({
   );
 }
 
+// Semantic presets: screens choose the role of the icon action, not the variant.
+export type PresetIconButtonProps = Omit<IconButtonProps, 'variant'>;
+
+export function PrimaryIconButton(props: PresetIconButtonProps) {
+  return <IconButton {...props} variant="primary" />;
+}
+
+export function SecondaryIconButton(props: PresetIconButtonProps) {
+  return <IconButton {...props} variant="secondary" />;
+}
+
+export function OutlineIconButton(props: PresetIconButtonProps) {
+  return <IconButton {...props} variant="outline" />;
+}
+
+export function GhostIconButton(props: PresetIconButtonProps) {
+  return <IconButton {...props} variant="ghost" />;
+}
+
+export function WarningIconButton(props: PresetIconButtonProps) {
+  return <IconButton {...props} variant="warning" />;
+}
+
 export default IconButton;

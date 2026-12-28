@@ -3,7 +3,7 @@ import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 
 import { ThemedText } from '@/components/themed-text';
-import { Button } from '@/components/ui/button';
+import { SecondaryButton } from '@/components/ui/button';
 import { useAppTranslation } from '@/hooks/use-translation';
 import { TwView } from '@/tw';
 
@@ -96,9 +96,8 @@ export function ContributionSection({
           </ThemedText>
         </TwView>
 
-        <Button
+        <SecondaryButton
           label={copyLabel}
-          variant="secondary"
           size="sm"
           iconName="copy"
           className="shrink-0"

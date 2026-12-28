@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
-import { Button } from '@/components/ui/button';
+import { PrimaryButton } from '@/components/ui/button';
 import UnifiedAudioController from '@/components/unified-audio-controller';
 import PreparingAudioHint from '@/components/preparing-audio-hint';
 import { PaymentPrompt } from '@/components/payment-prompt';
@@ -273,9 +273,8 @@ export default function TrackDetailView({
 
             {/* Action buttons (Feedback & Contact) */}
             <TwView className="self-stretch mt-2 gap-2">
-              <Button
+              <PrimaryButton
                 label={t('feedback.form.title')}
-                variant="primary"
                 testID="feedback-manual-button"
                 accessibilityLabel={t('feedback.form.title')}
                 onPress={() => setShowManualFeedback(true)}

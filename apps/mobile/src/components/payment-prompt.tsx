@@ -1,6 +1,6 @@
 import { ThemedText } from '@/components/themed-text';
 import { BottomModal } from '@/components/ui/bottom-modal';
-import { Button } from '@/components/ui/button';
+import { PrimaryButton, SecondaryButton } from '@/components/ui/button';
 import { useAppTranslation } from '@/hooks/use-translation';
 import { TwTextInput, TwView } from '@/tw';
 import { EmailQuerySchema, formatPrice } from '@sonora/shared';
@@ -81,9 +81,8 @@ export function PaymentPrompt({
           <ThemedText className="text-xs font-bold text-center text-red-500">{error}</ThemedText>
         )}
 
-        <Button
+        <PrimaryButton
           label={t('payments.pay')}
-          variant="primary"
           size="lg"
           loading={loading}
           disabled={loading}
@@ -92,9 +91,8 @@ export function PaymentPrompt({
           onPress={onPay}
         />
 
-        <Button
+        <SecondaryButton
           label={t('payments.restore.linkQuestion')}
-          variant="secondary"
           size="lg"
           icon={{
             ios: 'person.2.fill',
@@ -116,9 +114,8 @@ export function PaymentPrompt({
         title={t('payments.restore.title')}
         closeButtonTestID="restore-cancel-button"
         footer={
-          <Button
+          <PrimaryButton
             label={t('payments.restore.button')}
-            variant="primary"
             size="lg"
             loading={restoring}
             disabled={restoring}

@@ -1,6 +1,6 @@
 import { ThemedText } from '@/components/themed-text';
 import { BottomModal } from '@/components/ui/bottom-modal';
-import { Button } from '@/components/ui/button';
+import { GhostButton, PrimaryButton } from '@/components/ui/button';
 import { useMapPrefetch } from '@/hooks/use-map-prefetch';
 import { formatBytes } from '@/utils/format-bytes';
 import { useAppTranslation } from '@/hooks/use-translation';
@@ -42,18 +42,17 @@ export function MapDownloadPrompt() {
       accessibilityLabel={t('map.downloadPromptTitle')}
       footer={
         <TwView className="gap-2">
-          <Button
+          <PrimaryButton
             onPress={accept}
             label={t('map.downloadPromptAccept')}
             accessibilityLabel={t('map.downloadPromptAccept')}
             testID="map-download-prompt-accept"
           />
-          <Button
+          <GhostButton
             onPress={dismiss}
             label={t('map.downloadPromptDismiss')}
             accessibilityLabel={t('map.downloadPromptDismiss')}
             testID="map-download-prompt-dismiss"
-            variant="ghost"
           />
         </TwView>
       }

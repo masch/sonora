@@ -1,5 +1,5 @@
 import { ThemedText } from '@/components/themed-text';
-import { Button } from '@/components/ui/button';
+import { PrimaryButton } from '@/components/ui/button';
 import { useAppTranslation, type TranslationKeys } from '@/hooks/use-translation';
 import { TwView } from '@/tw';
 
@@ -62,11 +62,10 @@ export default function MapErrorView({
           : t(ERROR_MESSAGE_KEYS[code])}
       </ThemedText>
       {isUnsupported ? null : (
-        <Button
+        <PrimaryButton
           label={t('common.retry')}
           accessibilityLabel={t('common.retry')}
           testID="experience-map-retry"
-          variant="primary"
           size="sm"
           onPress={onRetry}
         />

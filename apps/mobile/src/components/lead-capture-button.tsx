@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { BottomModal } from '@/components/ui/bottom-modal';
-import { Button } from '@/components/ui/button';
+import { PrimaryButton, SecondaryButton } from '@/components/ui/button';
 import { ThemedText } from '@/components/themed-text';
 import { Icon } from '@/components/icon';
 import LoadingView from '@/components/loading-view';
@@ -66,9 +66,8 @@ function LeadCaptureModalInternal({
       closeButtonTestID="lead-capture-dismiss-button"
       footer={
         !isSuccess && !isSubmitting ? (
-          <Button
+          <PrimaryButton
             label={t('leadCapture.submit')}
-            variant="primary"
             testID="lead-capture-submit-button"
             accessibilityLabel={t('leadCapture.submit')}
             onPress={handleSubmit}
@@ -99,9 +98,8 @@ function LeadCaptureModalInternal({
           <ThemedText className="text-sm text-textSecondary text-center">
             {t('leadCapture.successMessage')}
           </ThemedText>
-          <Button
+          <PrimaryButton
             label={t('leadCapture.close')}
-            variant="primary"
             testID="lead-capture-success-close-button"
             accessibilityLabel={t('leadCapture.close')}
             className="mt-4 px-6"
@@ -174,9 +172,8 @@ export function LeadCaptureButton({
 
   return (
     <>
-      <Button
+      <SecondaryButton
         label={t('leadCapture.button')}
-        variant="secondary"
         iconName="mail"
         testID="lead-capture-open-button"
         accessibilityLabel={t('leadCapture.button')}

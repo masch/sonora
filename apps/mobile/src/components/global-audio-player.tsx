@@ -1,4 +1,4 @@
-import { Button, IconButton } from '@/components/ui/button';
+import { GhostButton, GhostIconButton } from '@/components/ui/button';
 import { TAB_BAR_INSET } from '@/components/screen-wrapper';
 import { ROUTES } from '@/constants/routes';
 import { useAudioRewind } from '@/hooks/use-audio-rewind';
@@ -93,21 +93,19 @@ function GlobalPlayerControls({
   return (
     <TwView className="flex-row items-center justify-between px-4 py-2.5">
       {/* Close Button */}
-      <IconButton
+      <GhostIconButton
         onPress={onClose}
         accessibilityLabel={t('common.dismiss')}
         testID="global-player-close-button"
         hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-        variant="ghost"
         size="sm"
         icon={{ ios: 'xmark', android: 'close', web: 'close' }}
       />
 
       {/* Title */}
       <TwView className="flex-1 mx-2">
-        <Button
+        <GhostButton
           label={title}
-          variant="ghost"
           size="sm"
           onPress={onTitlePress}
           accessibilityLabel={title}
@@ -120,19 +118,18 @@ function GlobalPlayerControls({
       {/* Action Buttons (Rewind + Play/Pause) */}
       <TwView className="flex-row items-center">
         {/* Rewind Button */}
-        <IconButton
+        <GhostIconButton
           onPress={onRewind}
           accessibilityLabel={t('components.mediaControls.btnRewind')}
           testID="global-player-rewind-button"
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-          variant="ghost"
           size="sm"
           iconName="rewind"
           className="mr-2"
         />
 
         {/* Play/Pause Button */}
-        <IconButton
+        <GhostIconButton
           onPress={onPlayPause}
           accessibilityLabel={
             isPlaying
@@ -141,7 +138,6 @@ function GlobalPlayerControls({
           }
           testID="global-player-play-pause-button"
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-          variant="ghost"
           size="sm"
           iconName={isPlaying ? 'pause' : 'play'}
         />

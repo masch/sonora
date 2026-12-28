@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { BottomModal } from '@/components/ui/bottom-modal';
-import { Button } from '@/components/ui/button';
+import { PrimaryButton, WarningButton } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
 import LoadingView from '@/components/loading-view';
 import { useAppTranslation } from '@/hooks/use-translation';
@@ -170,9 +170,8 @@ function FeedbackInputFields({
       {isError && (
         <TwView className="gap-2" testID="feedback-error-state">
           <TwText className="text-rose-400 text-sm">{errorMsg || t('feedback.form.error')}</TwText>
-          <Button
+          <WarningButton
             label={t('feedback.form.retry')}
-            variant="warning"
             testID="feedback-retry-button"
             accessibilityLabel={t('feedback.form.retry')}
             onPress={onSubmit}
@@ -219,9 +218,8 @@ export default function FeedbackForm({
 
   const footerButton =
     showInput && !isSending && !isError ? (
-      <Button
+      <PrimaryButton
         label={t('feedback.form.submit')}
-        variant="primary"
         testID="feedback-submit-button"
         accessibilityLabel={t('feedback.form.submit')}
         onPress={handleSubmit}
