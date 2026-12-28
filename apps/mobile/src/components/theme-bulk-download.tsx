@@ -548,12 +548,29 @@ function ThemeDownloadStatus({
   const rows = tracks
     .map((track) => ({ track, state: fileState(track, downloads, storedIds) }))
     .filter((row): row is { track: ThemeDownloadTrack; state: FileRowState } => row.state !== null);
+  const overallProgress =
+    total > 0
+      ? Math.min(
+          100,
+          Math.round(
+            rows.reduce((sum, { state }) => {
+              if (state.kind === 'completed') return sum + 100;
+              if (state.kind === 'downloading') return sum + state.progress;
+              return sum;
+            }, 0) / total,
+          ),
+        )
+      : 0;
 
   return (
     <BottomModal
       visible
       onDismiss={onDismiss}
-      title={t('experiences.themeDownload.statusTitle')}
+      title={
+        downloading
+          ? t('experiences.themeDownload.statusTitleDownloading')
+          : t('experiences.themeDownload.statusTitle')
+      }
       showCloseButton={!downloading}
       closeButtonTestID="theme-download-status-close"
       accessibilityLabel={t('experiences.themeDownload.statusTitle')}
@@ -582,9 +599,33 @@ function ThemeDownloadStatus({
     >
       <TwView className="gap-3" testID="theme-download-status">
         {inProgressCount > 0 && (
-          <ThemedText type="small" themeColor="textSecondary">
-            {t('experiences.themeDownload.progress', { done: completedCount, total })}
-          </ThemedText>
+          <TwView className="gap-2">
+            <TwView className="flex-row items-baseline justify-between gap-3">
+              <ThemedText type="small" themeColor="textSecondary">
+                {t('experiences.themeDownload.progress', {
+                  done: completedCount,
+                  total,
+                  active: inProgressCount,
+                })}
+              </ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {t('experiences.themeDownload.progressPercent', { value: overallProgress })}
+              </ThemedText>
+            </TwView>
+            <TwView
+              testID="theme-download-progress-bar"
+              accessibilityRole="progressbar"
+              accessibilityLabel={t('experiences.themeDownload.statusTitleDownloading')}
+              accessibilityValue={{ min: 0, max: 100, now: overallProgress }}
+              className="h-2 rounded-full overflow-hidden bg-backgroundSelected"
+            >
+              <TwView
+                testID="theme-download-progress-bar-fill"
+                className="h-full rounded-full bg-emerald-500"
+                style={{ width: `${overallProgress}%` }}
+              />
+            </TwView>
+          </TwView>
         )}
         {showFailed && (
           <ThemedText type="small" themeColor="textSecondary">

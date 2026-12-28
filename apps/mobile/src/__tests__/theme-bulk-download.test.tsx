@@ -480,6 +480,15 @@ describe('ThemeBulkDownload', () => {
     expect(mockT).toHaveBeenCalledWith('experiences.themeDownload.progress', {
       done: 0,
       total: 2,
+      active: 1,
+    });
+    expect(mockT).toHaveBeenCalledWith('experiences.themeDownload.progressPercent', {
+      value: 10,
+    });
+    expect(screen.getByTestId('theme-download-progress-bar').props.accessibilityValue).toEqual({
+      min: 0,
+      max: 100,
+      now: 10,
     });
 
     await act(async () => {
