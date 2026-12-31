@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'bun:test';
 import { BaseApiClient, ApiError } from '../api/base-client';
 
 describe('BaseApiClient', () => {
@@ -14,7 +14,7 @@ describe('BaseApiClient', () => {
       ok: true,
       json: () => Promise.resolve({ success: true }),
     });
-    globalThis.fetch = fetchMock;
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     const client = new BaseApiClient({ baseUrl: 'https://api.test' });
     const response = await client.request<{ success: boolean }>('/data', {
@@ -40,7 +40,7 @@ describe('BaseApiClient', () => {
       ok: true,
       json: () => Promise.resolve({}),
     });
-    globalThis.fetch = fetchMock;
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     const client = new BaseApiClient({ baseUrl: 'https://api.test' });
     await client.request('/data', {
@@ -63,7 +63,7 @@ describe('BaseApiClient', () => {
       statusText: 'Bad Request',
       json: () => Promise.resolve({ error: 'invalid_payload' }),
     });
-    globalThis.fetch = fetchMock;
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     const client = new BaseApiClient({ baseUrl: 'https://api.test' });
 
@@ -87,7 +87,7 @@ describe('BaseApiClient', () => {
       json: () => Promise.reject(new Error('no json')),
       text: () => Promise.resolve('Raw text error'),
     });
-    globalThis.fetch = fetchMock;
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     const client = new BaseApiClient({ baseUrl: 'https://api.test' });
 
@@ -108,7 +108,7 @@ describe('BaseApiClient', () => {
       json: () => Promise.reject(new Error('no json')),
       text: () => Promise.reject(new Error('no text')),
     });
-    globalThis.fetch = fetchMock;
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     const client = new BaseApiClient({ baseUrl: 'https://api.test' });
 
@@ -126,7 +126,7 @@ describe('BaseApiClient', () => {
       status: 500,
       statusText: 'Server Error',
     });
-    globalThis.fetch = fetchMock;
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     const client = new BaseApiClient({ baseUrl: 'https://api.test' });
 
@@ -143,7 +143,7 @@ describe('BaseApiClient', () => {
       ok: true,
       json: () => Promise.resolve({}),
     });
-    globalThis.fetch = fetchMock;
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     const clientAsync = new BaseApiClient({
       baseUrl: 'https://api.test',
@@ -180,7 +180,7 @@ describe('BaseApiClient', () => {
 
   it('uses offline caching fallback on fetch failure and logs to configured logs', async () => {
     const fetchMock = vi.fn().mockRejectedValue(new Error('Network offline'));
-    globalThis.fetch = fetchMock;
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     const storageMock = {
       getItem: vi.fn().mockResolvedValue(JSON.stringify({ cached: 'data' })),
@@ -210,7 +210,7 @@ describe('BaseApiClient', () => {
       statusText: 'Internal Server Error',
       json: () => Promise.resolve({ error: 'db_down' }),
     });
-    globalThis.fetch = fetchMock;
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     const storageMockEmpty = {
       getItem: vi.fn().mockResolvedValue(null),
@@ -249,7 +249,7 @@ describe('BaseApiClient', () => {
       ok: true,
       json: () => Promise.resolve({ data: 'fresh' }),
     });
-    globalThis.fetch = fetchMockOk;
+    globalThis.fetch = fetchMockOk as unknown as typeof fetch;
 
     const storageMockFailSet = {
       getItem: vi.fn().mockResolvedValue(null),
@@ -271,7 +271,7 @@ describe('BaseApiClient', () => {
 
     // getItem failure
     const fetchMockFail = vi.fn().mockRejectedValue(new Error('Network fail'));
-    globalThis.fetch = fetchMockFail;
+    globalThis.fetch = fetchMockFail as unknown as typeof fetch;
 
     const storageMockFailGet = {
       getItem: vi.fn().mockRejectedValue(new Error('Disk corrupted')),
@@ -296,7 +296,7 @@ describe('BaseApiClient', () => {
 
   it('supports custom loggers for warn and error on cache errors', async () => {
     const fetchMock = vi.fn().mockRejectedValue(new Error('Network fail'));
-    globalThis.fetch = fetchMock;
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     const logErrorMock = vi.fn();
     const storageMock = {
@@ -318,7 +318,7 @@ describe('BaseApiClient', () => {
       ok: true,
       json: () => Promise.resolve({}),
     });
-    globalThis.fetch = fetchMockOk;
+    globalThis.fetch = fetchMockOk as unknown as typeof fetch;
 
     const logWarningMock = vi.fn();
     const storageMockWarn = {
@@ -342,7 +342,7 @@ describe('BaseApiClient', () => {
       ok: true,
       json: () => Promise.resolve({ success: true }),
     });
-    globalThis.fetch = fetchMock;
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     const client = new BaseApiClient({ baseUrl: 'https://api.test' });
 

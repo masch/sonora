@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'bun:test';
 import { MercadoPagoProvider } from '../payments/mercadopago';
 
 const mockCreate = vi.fn();
@@ -398,7 +398,7 @@ describe('MercadoPagoProvider', () => {
       for (const { mp, expected } of statusMap) {
         mockGet.mockResolvedValueOnce({ status: mp });
         const result = await provider.getPaymentStatus('123');
-        expect(result.status).toBe(expected);
+        expect(result.status).toBe(expected as typeof result.status);
       }
     });
 

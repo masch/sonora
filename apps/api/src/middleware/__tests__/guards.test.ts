@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { Hono } from 'hono';
 import { DEFAULT_MAP_ARTIFACT_VERSION, DEFAULT_MAP_REGION } from '@sonora/shared';
 import { jwtGuard } from '../jwt-guard';

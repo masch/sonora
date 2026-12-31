@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'bun:test';
 
 import { loadSeedDocuments, seedMapDocuments } from '../seed-maps';
 import { baseExperiences } from '../seed-data';
@@ -35,7 +35,7 @@ describe('loadSeedDocuments', () => {
     expect(seeded.document.collection.features[0].properties.label?.es).toBe('Arroyo Mágico');
     expect(seeded.document.collection.features[0].properties.labelKey).toBeUndefined();
     // Bound to an experience the seed really creates, not to a copy of its id.
-    expect(seeded.experienceIds).toEqual([umepay?.id]);
+    expect(seeded.experienceIds).toEqual([umepay?.id as string]);
     expect(seeded.published).toBe(true);
   });
 

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'bun:test';
 import { Hono } from 'hono';
 import { EmailQuerySchema, z } from '@sonora/shared';
 import { zValidator } from '@hono/zod-validator';

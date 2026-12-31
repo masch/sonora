@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi } from 'bun:test';
 import { Hono } from 'hono';
 import { privateBucketGuard } from '../../middleware/private-bucket-guard';
 import type { R2Bucket } from '@cloudflare/workers-types';

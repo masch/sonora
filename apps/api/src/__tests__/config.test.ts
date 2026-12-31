@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi } from 'bun:test';
 import {
   DEFAULT_MAP_ARTIFACT_VERSION,
   DEFAULT_REMOTE_CONFIG,

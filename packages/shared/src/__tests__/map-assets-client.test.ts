@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 
 import { MapAssetClient, MapAssetError } from '../map/assets-client';
 
@@ -234,7 +234,7 @@ describe('MapAssetClient.getJson', () => {
     const client = new MapAssetClient({ fetch, retries: 0, timeoutMs: 1_000 });
 
     await expect(
-      client.getJson<{ version: number }>('https://example/style.json'),
+      client.getJson<{ version: number; glyphs: string }>('https://example/style.json'),
     ).resolves.toEqual({
       version: 8,
       glyphs: 'https://example/glyphs/{fontstack}/{range}.pbf',

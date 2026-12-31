@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'bun:test';
 import { logger } from '@sonora/shared';
 import { HttpClient, HttpError } from '../lib/http-client';
 

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'bun:test';
 import app from '../index';
 import type { ProblemDetails } from '../middleware/problem-details';
 

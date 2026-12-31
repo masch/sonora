@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { SUPPORTED_LANGUAGES } from '../enums';
 import {
   TranslationBulkPayloadSchema,
