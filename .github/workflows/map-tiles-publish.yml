@@ -57,10 +57,22 @@ jobs:
 
       - uses: ./.github/actions/setup
 
-      - name: Cache planetiler sources
+      - name: Configure git identity for the config PR
+        run: |
+          git config user.name "sonora-ci"
+          git config user.email "ci@sonora.dev"
+
+      - name: Cache planetiler auxiliary sources
         uses: actions/cache@v5
         with:
-          path: .tools/cache/planetiler/data/sources
+          # Only the static aux sources. The OSM extract (data/sources/<region>.osm.pbf) must
+          # NOT be cached: it lives in this directory too, and a fresh publish must reflect
+          # today's OSM, so it is re-downloaded every run. Restored files are checksum-verified
+          # by the build before use.
+          path: |
+            .tools/cache/planetiler/data/sources/*.zip
+            .tools/cache/planetiler/data/sources/qrank.csv.gz
+            .tools/cache/planetiler/data/sources/daylight-landcover.gpkg
           key: map-sources-${{ runner.os }}-v1
           restore-keys: map-sources-${{ runner.os }}-
 
@@ -106,6 +118,7 @@ jobs:
             echo "Error: production publishes need an explicit VERSION (staging picks the first free one); nothing was built."
             exit 1
           fi
+          bun scripts/map-tiles/bump-version.ts --check-version="$PUBLISH_VERSION"
           make map-tiles-toolchain
           if [ "${{ github.event.inputs.fresh }}" = "true" ]; then
             make map-tiles-build REGION="$PUBLISH_REGION" REFRESH_EXTRACT=1
