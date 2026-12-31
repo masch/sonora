@@ -1568,14 +1568,14 @@ test: ## Run all tests (frontend + backend + shared + admin) via Turborepo
 .PHONY: test-ci
 test-ci: ## Run all tests silently (for pre-commit/CI)
 	cd apps/mobile && bun run jest --passWithNoTests --watchAll=false --silent
-	cd apps/api && bunx vitest run --reporter=dot --silent
-	cd packages/shared && bunx vitest run --reporter=dot --silent
+	cd apps/api && bun run test --reporter=dot --silent
+	cd packages/shared && bun run test --reporter=dot --silent
 	cd apps/admin && bun run jest --passWithNoTests --watchAll=false --silent
 
 .PHONY: test-changed
 test-changed: ## Run only tests affected by uncommitted changes (local loop)
-	cd apps/api && bunx vitest run --changed
-	cd packages/shared && bunx vitest run --changed
+	cd apps/api && bun run test --changed
+	cd packages/shared && bun run test --changed
 	cd apps/mobile && bun run jest --passWithNoTests --watchAll=false --changedSince=HEAD
 	cd apps/admin && bun run jest --passWithNoTests --watchAll=false --changedSince=HEAD
 
