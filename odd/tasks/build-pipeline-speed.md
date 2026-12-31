@@ -29,6 +29,34 @@
 
 Cold and warm are equal because no task cache exists yet. `validate` runs format-staged, lint, typecheck, api-typecheck, scripts-typecheck, doctor-ci, test and gga. Logs: `/tmp/sonora-baseline-*.log`. A first attempt at `make test` hung inside `vitest run` (idle worker, no tests started, 12+ minutes) and was killed; the retry and both recorded passes completed cleanly, so the hang was transient and not counted.
 
+## Final timings (after Phase 6)
+
+Local measurements with caches cleared for the cold pass:
+
+| Target           | Phase 0 baseline (cold / warm) | Final (cold / warm)  |
+| ---------------- | ------------------------------ | -------------------- |
+| `make lint`      | 9s / 10s                       | 7s / 0s (FULL TURBO) |
+| `make typecheck` | 9s / 12s                       | 1s / 0s              |
+| `make test`      | 36s / 36s                      | 24s / 0s             |
+| `make validate`  | 60s / 60s                      | 6s* / 2s             |
+
+*Measured after the cold lint/typecheck/test runs, so it reuses their Turbo cache. A fully cold validate is the sum of the tasks (~30-35s), still well below the 60s baseline.
+
+CI on PR #763 (latest full run):
+
+| Job                     | First run | Final |
+| ----------------------- | --------- | ----- |
+| `validate-mobile`       | 3m15s     | 2m39s |
+| `validate-api`          | 1m6s      | 52s   |
+| `validate-admin`        | 55s       | 38s   |
+| `validate` (`ci-api`)   | 1m15s     | 43s   |
+| `published` (map-tiles) | 1m10s     | 56s   |
+| `format`                | 1m2s      | 21s   |
+| `deps`                  | 48s       | 15s   |
+| `shell-suites`          | 38s       | 21s   |
+| `bundle-size`           | 1m10s     | 59s   |
+| `socket-scan`           | 21s       | 18s   |
+
 ## Out of scope (deliberately left out, with reasons)
 
 | #   | Excluded                                                                                                                                                    | Why                                                                                                                                                                                                                                                                                                                                                   |
@@ -75,3 +103,4 @@ Cold and warm are equal because no task cache exists yet. `validate` runs format
 - **L16** — The map-tiles `published` CI job failed reproducibly with Bun 1.5.0 on `probeToolchain > asks the same executable the tiler step runs` (expected 2 fake-java calls, got 4). Temporary debug output (commit `d22c524`, later removed) showed the extra two lines were `mvn -v` invoking `$JAVA_HOME/bin/java` twice, because the GitHub runner has Maven installed and the test only stubbed java. Fix: the test now puts a stub `mvn` first on PATH for its duration and restores PATH, so the call log contains only the java probe and tiler; debug line removed. Local `bun test scripts/map-tiles/__tests__/build.test.ts` passes.
 - **L17** — Phase 5 (optional) done: Makefile now sets `SHELL := bash` and `.SHELLFLAGS := -eu -o pipefail -c`, and the existing `help` recipe was replaced by an awk pass over `##` comments that tolerates digits and dots in target names and aligns the width dynamically (214 targets listed). Validation: `make help` exit 0, `make validate` exit 0, `make test-scripts` exit 0. Splitting into `make/*.mk` stays deferred (X9).
 - **L18** — Phase 6 done pending CI validation: `.github/actions/setup/action.yml` caches `.turbo`, `apps/*/.turbo` and `packages/*/.turbo` with `actions/cache@v5` keyed by job and manifest hashes (restore-key prefix fallback; Turbo validates task inputs itself). `ci-pr.yml` validate-mobile/api/admin now run `bun turbo run lint typecheck --filter=@sonora/<app>` instead of direct `bun --filter` calls, so shared dependency tasks are included by `^lint`/`^typecheck` and cached; `make api-typecheck` uses `bun turbo run typecheck --filter=@sonora/api` so `ci-api`'s `make api-validate` also hits the cache. Job names unchanged. Local validation: the three turbo filter commands exit 0 (4 tasks each: app + shared), `make api-validate` exit 0, `make validate` exit 0, workflow YAML parses. Awaiting PR CI run.
+- **L19** — Final timings recorded in the Final timings section. All migration tasks T1-T7 are done (T6/T7 optional, done); T8 is the deferred evaluation of `bun test` for API/shared. CI on PR #763 is green except the human `Check PR broccoli comment` gate.
