@@ -21,18 +21,12 @@ test: ## Run all tests (frontend + backend + shared + admin) via Turborepo
 	bun run test
 
 .PHONY: test-ci
-test-ci: ## Run all tests silently (for pre-commit/CI)
-	cd apps/mobile && bun run jest --passWithNoTests --watchAll=false --silent
-	cd apps/api && bun run test --silent
-	cd packages/shared && bun run test --silent
-	cd apps/admin && bun run jest --passWithNoTests --watchAll=false --silent
+test-ci: ## Run all workspace tests via Turborepo (cached, quiet; for pre-commit/CI)
+	bun turbo run test --output-logs=errors-only
 
 .PHONY: test-changed
 test-changed: ## Run only tests affected by uncommitted changes (local loop)
-	cd apps/api && bun run test --changed
-	cd packages/shared && bun run test --changed
-	cd apps/mobile && bun run jest --passWithNoTests --watchAll=false --changedSince=HEAD
-	cd apps/admin && bun run jest --passWithNoTests --watchAll=false --changedSince=HEAD
+	bun run scripts/test-changed.ts
 
 .PHONY: check-affected
 check-affected: ## Run lint, typecheck and tests for packages changed against origin/main
@@ -65,6 +59,17 @@ precommit-logs-watch: ## Follow logs from last pre-commit run in real-time
 	fi
 
 # ── CI ────────────────────────────────────────
+
+.PHONY: coverage
+coverage: ## Run test coverage for all four workspaces (Jest mobile/admin, bun test api/shared)
+	@echo "── api ──"
+	cd apps/api && bun test --coverage
+	@echo "── shared ──"
+	cd packages/shared && bun test --coverage
+	@echo "── mobile ──"
+	cd apps/mobile && bun run jest --passWithNoTests --watchAll=false --coverage
+	@echo "── admin ──"
+	cd apps/admin && bun run jest --passWithNoTests --watchAll=false --coverage
 
 .PHONY: validate
 validate: format-staged lint typecheck doctor-ci test gga ## Run full development gate (tests + lint + typecheck + gga + react-doctor diff scan)
