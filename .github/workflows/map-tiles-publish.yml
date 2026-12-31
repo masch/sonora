@@ -47,8 +47,8 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
@@ -67,7 +67,10 @@ jobs:
       - name: Cache Playwright Chromium (render check)
         if: ${{ github.event.inputs.check == 'true' }}
         id: playwright
-        run: echo "version=$(node -p "require('./node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+        run: |
+          version=$(node -p "require('./node_modules/playwright/package.json').version")
+          if [ -z "$version" ]; then echo "Error: could not resolve the installed playwright version."; exit 1; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Resolve Playwright cache key
         if: ${{ github.event.inputs.check == 'true' }}
         uses: actions/cache@v5
@@ -78,45 +81,58 @@ jobs:
         if: ${{ github.event.inputs.check == 'true' }}
         run: |
           bunx playwright install-deps chromium
-          if [ ! -d ~/.cache/ms-playwright ]; then bunx playwright install chromium; fi
+          bunx playwright install chromium
 
       - name: Publish to staging
         if: ${{ github.event.inputs.environment == 'staging' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PUBLISH_REGION: ${{ github.event.inputs.region }}
+          PUBLISH_VERSION: ${{ github.event.inputs.version }}
         run: |
           make map-tiles-publish-staging \
-            REGION="${{ github.event.inputs.region }}" \
-            VERSION="${{ github.event.inputs.version }}" \
+            REGION="$PUBLISH_REGION" \
+            VERSION="$PUBLISH_VERSION" \
             FRESH="${{ github.event.inputs.fresh == 'true' && 1 || 0 }}" \
             CHECK="${{ github.event.inputs.check == 'true' && 1 || 0 }}"
 
       - name: Build for production
         if: ${{ github.event.inputs.environment == 'production' }}
+        env:
+          PUBLISH_REGION: ${{ github.event.inputs.region }}
+          PUBLISH_VERSION: ${{ github.event.inputs.version }}
         run: |
-          if [ -z "${{ github.event.inputs.version }}" ]; then
+          if [ -z "$PUBLISH_VERSION" ]; then
             echo "Error: production publishes need an explicit VERSION (staging picks the first free one); nothing was built."
             exit 1
           fi
           make map-tiles-toolchain
           if [ "${{ github.event.inputs.fresh }}" = "true" ]; then
-            make map-tiles-build REGION="${{ github.event.inputs.region }}" REFRESH_EXTRACT=1
+            make map-tiles-build REGION="$PUBLISH_REGION" REFRESH_EXTRACT=1
           else
-            make map-tiles-build REGION="${{ github.event.inputs.region }}"
+            make map-tiles-build REGION="$PUBLISH_REGION"
           fi
 
       - name: Render-check the production archive
         if: ${{ github.event.inputs.environment == 'production' && github.event.inputs.check == 'true' }}
-        run: make map-tiles-render-check ARCHIVE=".tools/cache/out/${{ github.event.inputs.region }}.pmtiles"
+        env:
+          PUBLISH_REGION: ${{ github.event.inputs.region }}
+        run: make map-tiles-render-check ARCHIVE=".tools/cache/out/$PUBLISH_REGION.pmtiles"
 
       - name: Upload and open the production config PR
         if: ${{ github.event.inputs.environment == 'production' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PUBLISH_REGION: ${{ github.event.inputs.region }}
+          PUBLISH_VERSION: ${{ github.event.inputs.version }}
         run: |
           make api-upload-map-tiles-production \
-            REGION="${{ github.event.inputs.region }}" \
-            VERSION="${{ github.event.inputs.version }}" \
-            ARCHIVE=".tools/cache/out/${{ github.event.inputs.region }}.pmtiles" \
+            REGION="$PUBLISH_REGION" \
+            VERSION="$PUBLISH_VERSION" \
+            ARCHIVE=".tools/cache/out/$PUBLISH_REGION.pmtiles" \
             STYLE="assets/map/styles/v1.json"
           make map-tiles-bump-pr \
-            VERSION="${{ github.event.inputs.version }}" \
+            VERSION="$PUBLISH_VERSION" \
             ENVIRONMENT=production
 
       - name: Go-live reminder
