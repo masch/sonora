@@ -16,7 +16,11 @@
     },
     "test": {
       "dependsOn": ["^test"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/assets/map/styles/v1.json"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/assets/map/styles/v1.json",
+        "$TURBO_ROOT$/assets/content-images/**"
+      ],
       "envMode": "loose"
     }
   }

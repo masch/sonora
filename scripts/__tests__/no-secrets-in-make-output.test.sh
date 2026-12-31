@@ -13,6 +13,20 @@ set -u
 
 root=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
 makefile="$root/Makefile"
+# The makefile list travels as positional parameters, not as one space-joined string: a
+# checkout path containing spaces would split into two filenames. The list is newline-
+# separated and split with IFS=newline, so spaces (but not newlines) in paths stay whole.
+makefiles_list="$makefile"
+if [ -d "$root/make" ]; then
+  makefiles_list="$makefiles_list
+$(find "$root/make" -type f -name '*.mk' | sort)"
+fi
+_old_ifs=$IFS
+IFS='
+'
+set -- $makefiles_list
+IFS=$_old_ifs
+unset _old_ifs makefiles_list
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
@@ -167,7 +181,7 @@ done
 # No `*_CLEAN` holding a cloud secret: a Make variable is part of the recipe text and of the
 # `make -p` dump, so the staging/production URLs and the admin key must never have one.
 for cloud_var in DATABASE_URL_STAGING_CLEAN DATABASE_URL_PRODUCTION_CLEAN ADMIN_API_KEY_CLEAN; do
-  if grep -Fq -- "$cloud_var" "$makefile"; then
+  if grep -Fq -- "$cloud_var" "$@"; then
     fault "Makefile defines no $cloud_var" "found $cloud_var"
   else
     pass "Makefile defines no $cloud_var"
@@ -175,14 +189,14 @@ for cloud_var in DATABASE_URL_STAGING_CLEAN DATABASE_URL_PRODUCTION_CLEAN ADMIN_
 done
 
 # apps/api/.env is read by the sourced helper inside the recipe shell, never included by Make.
-if grep -Fq -- '-include apps/api/.env' "$makefile"; then
+if grep -Fq -- '-include apps/api/.env' "$@"; then
   fault "Makefile does not include apps/api/.env" "found '-include apps/api/.env'"
 else
   pass "Makefile does not include apps/api/.env"
 fi
 
 # apps/mobile/.env is read by the sourced helper too, never included by Make.
-if grep -Fq -- '-include apps/mobile/.env' "$makefile"; then
+if grep -Fq -- '-include apps/mobile/.env' "$@"; then
   fault "Makefile does not include apps/mobile/.env" "found '-include apps/mobile/.env'"
 else
   pass "Makefile does not include apps/mobile/.env"
@@ -197,7 +211,7 @@ awk -v tab="$tab" '
   /^[[:alnum:]_.-]+:/ { target = $0; sub(/:.*/, "", target); next }
   index($0, tab) == 1 { if (target != "") printf "%s\t%s\n", target, substr($0, 2); next }
   { target = "" }
-' "$makefile" >"$tmp/recipe-lines"
+' "$@" >"$tmp/recipe-lines"
 
 cli_prefix_check() {
   matched=$(awk -F "$tab" -v marker="$1" 'index($2, marker) { print $1 }' "$tmp/recipe-lines" |
@@ -242,7 +256,7 @@ seed_ci_recipe=$(awk '
   /^api-db-seed-ci:/ { grab = 1; next }
   grab && /^\t/ { print; next }
   grab { exit }
-' "$makefile")
+' "$@")
 
 if printf '%s\n' "$seed_ci_recipe" | grep -Fq -- 'SEED_ENV="$${SEED_ENV-}"'; then
   pass "api-db-seed-ci forwards SEED_ENV empty-preserving"
@@ -250,7 +264,7 @@ else
   fault "api-db-seed-ci forwards SEED_ENV empty-preserving" "recipe lacks SEED_ENV=\"\$\${SEED_ENV-}\""
 fi
 
-if grep -Fq -- 'SEED_ENV:-staging' "$makefile"; then
+if grep -Fq -- 'SEED_ENV:-staging' "$@"; then
   fault "no recipe substitutes SEED_ENV with a default" "found SEED_ENV:-staging"
 else
   pass "no recipe substitutes SEED_ENV with a default"
@@ -259,7 +273,7 @@ fi
 # The helper reads its arguments from the shell's positional parameters, set by `set --`.
 # `. loader <file> <keys>` works in bash and silently drops the arguments in dash, which is
 # /bin/sh on every GitHub runner: that is what broke a deploy in CI once.
-if grep -Eq '\.\s+([.][.]/)*\$\(LOAD_ENV\)\s+[^;&[:space:]]' "$makefile"; then
+if grep -Eq '\.\s+([.][.]/)*\$\(LOAD_ENV\)\s+[^;&[:space:]]' "$@"; then
   fault "every loader call passes its arguments with set --" "found the . loader <args> form"
 else
   pass "every loader call passes its arguments with set --"

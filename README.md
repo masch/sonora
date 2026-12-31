@@ -173,19 +173,18 @@ Run `make help` for the complete list of targets. The most common ones:
 
 ### Validation pipeline
 
-A **git pre-commit hook** (`.githooks/pre-commit`) runs on every commit and executes these steps in order:
+A **git pre-commit hook** (`.githooks/pre-commit`) runs on every commit and executes these checks:
 
 1. **format-check** — Prettier checks formatting; auto-fixes and stages files if needed
-2. **test-ci** — All tests (Jest + Vitest) with silent output
-3. **lint** — ESLint across all workspaces
-4. **typecheck** — TypeScript compiler check (mobile + api + admin)
-5. **doctor-ci** — React Doctor audit
-6. **expo-doctor** — Expo dependency compatibility check (non-blocking — known false positives with Bun)
-7. **gga** — AI code review on staged files
+2. **test-ci, lint, typecheck** — run concurrently through Turborepo (each cached), with a fail-fast gate: the first failure rejects the commit after the in-flight checks finish
+3. **doctor-ci** — React Doctor audit
+4. **deps-check** — catalog/literal dependency drift check
+5. **expo-doctor** — Expo dependency compatibility check (non-blocking — known false positives with Bun)
+6. **gga** — AI code review on staged files
 
 If any blocking step fails, the commit is rejected.
 
-The `validate` target (`make validate`: `format` → `test` → `lint` → `typecheck` → `api-typecheck` → `scripts-typecheck` → `gga`) can be run manually for the same development gate.
+The `validate` target (`make validate`: `format-staged` → `lint` → `typecheck` → `doctor-ci` → `test` → `gga`) can be run manually for the same development gate. `make test-scripts` additionally runs the shell suites that pin the env-loader contract. For a quick local signal after touching one file, run its workspace suite directly (for example `cd apps/api && bun run test`); Bun and the Turborepo cache make the full suites fast enough that no per-file selection step is needed.
 
 ## Project structure
 
@@ -249,7 +248,8 @@ sonora/
 │   └── pre-commit             # Git pre-commit hook
 ├── .engram/
 │   └── config.json
-├── Makefile
+├── make/                      # Makefile includes (mobile, api, map, ci, deploy)
+├── Makefile                   # Root: shared variables + includes + help
 ├── package.json               # Bun workspace root
 ├── bunfig.toml
 └── renovate.json

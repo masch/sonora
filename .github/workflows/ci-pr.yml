@@ -77,6 +77,15 @@ jobs:
       - uses: ./.github/actions/setup
       - run: make verify-openspec-archived
 
+  validate-shared:
+    needs: changes
+    if: ${{ needs.changes.outputs.mobile == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.admin == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+      - run: make test-shared
+
   validate-mobile:
     needs: changes
     if: ${{ needs.changes.outputs.mobile == 'true' }}
@@ -87,7 +96,6 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/setup
       - run: make test-front
-      - run: make test-shared
       - run: bun turbo run lint typecheck --filter=@sonora/mobile
       - name: Fetch base branch for diff scan
         if: github.event_name == 'pull_request'
@@ -99,19 +107,56 @@ jobs:
       # A broken stylesheet or a bad dependency shows up as a bundle that cannot be
       # produced, and no other check sees it. The web guard used to run only when
       # configuration changed, so web source changes never reached it.
-      - name: Verify Web Bundle (catch CJS interop bugs)
+      - name: Cache web verification bundle
+        id: cache-verify-web
         if: ${{ needs.changes.outputs.mobile == 'true' || needs.changes.outputs.config == 'true' }}
+        uses: actions/cache@v5
+        with:
+          path: |
+            apps/mobile/dist
+            apps/mobile/public/maplibre-gl-worker.js
+          key: verify-web-${{ runner.os }}-${{ hashFiles('apps/mobile/*.ts', 'apps/mobile/*.js', 'apps/mobile/*.json', 'apps/mobile/*.mjs', 'apps/mobile/*.css', 'apps/mobile/__mocks__/**', 'apps/mobile/src/**', 'apps/mobile/assets/**', 'apps/mobile/plugins/**', 'apps/mobile/scripts/**', 'packages/shared/src/**', 'packages/shared/package.json', 'package.json', 'bun.lock', 'bunfig.toml', 'turbo.json', 'Makefile', 'make/*.mk', '.github/workflows/ci-pr.yml') }}
+      - name: Verify Web Bundle (catch CJS interop bugs)
+        if: ${{ (needs.changes.outputs.mobile == 'true' || needs.changes.outputs.config == 'true') && steps.cache-verify-web.outputs.cache-hit != 'true' }}
         run: make verify-web
+      - name: Verify cached web bundle guards
+        if: ${{ (needs.changes.outputs.mobile == 'true' || needs.changes.outputs.config == 'true') && steps.cache-verify-web.outputs.cache-hit == 'true' }}
+        run: |
+          test -f apps/mobile/public/maplibre-gl-worker.js
+          test -f apps/mobile/dist/maplibre-gl-worker.js
+          node -e "require('fs').readdirSync('apps/mobile/dist/_expo/static/js/web').filter(f => f.endsWith('.js')).forEach(f => require('./apps/mobile/dist/_expo/static/js/web/' + f))"
+
       # Gated on the whole mobile surface on purpose. An exclusion for tests and documents
       # was tried and dropped: dorny/paths-filter matches each rule independently, so a
       # negated rule does not exclude a file the positive one already matched. A guard that
       # can silently not run is worth less than a slow guard.
+      - name: Cache android verification bundle
+        id: cache-verify-android
+        if: ${{ needs.changes.outputs.mobile == 'true' }}
+        uses: actions/cache@v5
+        with:
+          path: /tmp/sonora-android-bundle
+          key: verify-android-${{ runner.os }}-${{ hashFiles('apps/mobile/*.ts', 'apps/mobile/*.js', 'apps/mobile/*.json', 'apps/mobile/*.mjs', 'apps/mobile/*.css', 'apps/mobile/__mocks__/**', 'apps/mobile/src/**', 'apps/mobile/assets/**', 'apps/mobile/plugins/**', 'apps/mobile/scripts/**', 'packages/shared/src/**', 'packages/shared/package.json', 'package.json', 'bun.lock', 'bunfig.toml', 'turbo.json', 'Makefile', 'make/*.mk', '.github/workflows/ci-pr.yml') }}
       - name: Bundle the Android JavaScript
-        if: ${{ needs.changes.outputs.mobile == 'true' }}
+        if: ${{ needs.changes.outputs.mobile == 'true' && steps.cache-verify-android.outputs.cache-hit != 'true' }}
         run: make verify-android
-      - name: Bundle the iOS JavaScript
+      - name: Verify cached android bundle
+        if: ${{ needs.changes.outputs.mobile == 'true' && steps.cache-verify-android.outputs.cache-hit == 'true' }}
+        run: ls /tmp/sonora-android-bundle/_expo/static/js/android/*.hbc >/dev/null
+
+      - name: Cache ios verification bundle
+        id: cache-verify-ios
         if: ${{ needs.changes.outputs.mobile == 'true' }}
+        uses: actions/cache@v5
+        with:
+          path: /tmp/sonora-ios-bundle
+          key: verify-ios-${{ runner.os }}-${{ hashFiles('apps/mobile/*.ts', 'apps/mobile/*.js', 'apps/mobile/*.json', 'apps/mobile/*.mjs', 'apps/mobile/*.css', 'apps/mobile/__mocks__/**', 'apps/mobile/src/**', 'apps/mobile/assets/**', 'apps/mobile/plugins/**', 'apps/mobile/scripts/**', 'packages/shared/src/**', 'packages/shared/package.json', 'package.json', 'bun.lock', 'bunfig.toml', 'turbo.json', 'Makefile', 'make/*.mk', '.github/workflows/ci-pr.yml') }}
+      - name: Bundle the iOS JavaScript
+        if: ${{ needs.changes.outputs.mobile == 'true' && steps.cache-verify-ios.outputs.cache-hit != 'true' }}
         run: make verify-ios
+      - name: Verify cached ios bundle
+        if: ${{ needs.changes.outputs.mobile == 'true' && steps.cache-verify-ios.outputs.cache-hit == 'true' }}
+        run: ls /tmp/sonora-ios-bundle/_expo/static/js/ios/*.hbc >/dev/null
 
   validate-api:
     needs: changes
@@ -120,9 +165,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
-      - run: make api-test
-      - run: make test-shared
-      - run: bun turbo run lint typecheck --filter=@sonora/api
+      # API tests and typecheck live in ci-api.yml so they run once per PR.
+      - run: bun turbo run lint --filter=@sonora/api
 
   validate-admin:
     needs: changes
@@ -132,5 +176,4 @@ jobs:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
       - run: make test-admin
-      - run: make test-shared
       - run: bun turbo run lint typecheck --filter=@sonora/admin

@@ -73,9 +73,57 @@ run_step() {
   fi
 }
 
-run_step "test-ci" "make test-ci"
-run_step "lint" "make lint"
-run_step "typecheck" "make typecheck"
+# test-ci, lint and typecheck are independent Turbo runs (each with its own cache), so they
+# start together and only report in their original order. If any fails, the hook still stops
+# before doctor-ci/deps-check/expo-doctor/gga, keeping the same fail-fast gate.
+start_bg_step() {
+  NAME=$1
+  CMD=$2
+  TMPFILE=$(new_log "$NAME")
+  (
+    if eval "$CMD" > "$TMPFILE" 2>&1; then
+      printf '0\n' > "$TMPFILE.status"
+    else
+      printf '%s\n' "$?" > "$TMPFILE.status"
+    fi
+  ) &
+  eval "BG_PID_$(printf '%s' "$NAME" | tr -c 'A-Za-z0-9_' '_')=$!"
+  _BG_PIDS="$_BG_PIDS $!"
+}
+
+report_bg_step() {
+  NAME=$1
+  PID=$2
+  wait "$PID" 2>/dev/null || true
+  printf "  ✓ %s... " "$NAME"
+  TMPFILE=$(new_log "$NAME")
+  RC=$(cat "$TMPFILE.status" 2>/dev/null || printf '1')
+  if [ "$RC" = "0" ]; then
+    printf "ok\n"
+    rm -f "$TMPFILE" "$TMPFILE.status"
+  else
+    rm -f "$TMPFILE.status"
+    # fail-fast is about to exit: reap the still-running background steps first, so a
+    # retried commit cannot overlap a test/lint/typecheck run that is still in flight.
+    for _bg_pid in $_BG_PIDS; do
+      wait "$_bg_pid" 2>/dev/null || true
+    done
+    fail_step "exit $RC" "$TMPFILE"
+  fi
+}
+
+_BG_PIDS=''
+start_bg_step "test-ci" "make test-ci"
+PID_TEST_CI=$BG_PID_test_ci
+start_bg_step "lint" "make lint"
+PID_LINT=$BG_PID_lint
+start_bg_step "typecheck" "make typecheck"
+PID_TYPECHECK=$BG_PID_typecheck
+
+report_bg_step "test-ci" "$PID_TEST_CI"
+report_bg_step "lint" "$PID_LINT"
+report_bg_step "typecheck" "$PID_TYPECHECK"
+
 run_step "doctor-ci" "make doctor-ci"
 run_step "deps-check" "make deps-check"
 
