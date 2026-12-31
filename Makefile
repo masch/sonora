@@ -1572,6 +1572,17 @@ test-ci: ## Run all tests silently (for pre-commit/CI)
 	cd packages/shared && bunx vitest run --reporter=dot --silent
 	cd apps/admin && bun run jest --passWithNoTests --watchAll=false --silent
 
+.PHONY: test-changed
+test-changed: ## Run only tests affected by uncommitted changes (local loop)
+	cd apps/api && bunx vitest run --changed
+	cd packages/shared && bunx vitest run --changed
+	cd apps/mobile && bun run jest --passWithNoTests --watchAll=false --changedSince=HEAD
+	cd apps/admin && bun run jest --passWithNoTests --watchAll=false --changedSince=HEAD
+
+.PHONY: check-affected
+check-affected: ## Run lint, typecheck and tests for packages changed against origin/main
+	bun turbo run lint typecheck test --filter=...[origin/main]
+
 .PHONY: doctor-ci
 doctor-ci: ## Run React Doctor audit (diff scan, for pre-commit, blocking on warnings)
 	cd apps/mobile && CI=true bun run doctor --scope changed -y --blocking warning --verbose
