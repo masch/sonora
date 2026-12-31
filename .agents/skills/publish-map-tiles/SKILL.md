@@ -29,6 +29,7 @@ Do not activate for map sprite/glyph assets (style sheet icons: `map-assets-*` t
 | Only style or patches changed | `FRESH=0 CHECK=1` is enough |
 | OSM content changed | Fresh extract (`FRESH=1` or default) |
 | Production requested | Run staging first unless a verified staging archive exists |
+| Publish completed successfully | Ask the user whether to delete the local build cache (`.tools/cache`, ~3 GB: OSM extracts, tiler sources, built archives); never delete it unprompted, and never delete it before the upload is verified |
 | Wrangler unauthenticated or style missing | Stop; the target refuses before building |
 | Config PR merge | Staging deploys automatically; production needs an explicit `1-PROD API` dispatch |
 | Source download stalls (a mirror holds the connection without sending bytes) | Run `make map-tiles-fetch-sources REGION=<r>` to pre-seed all sources with resume + verification, then relaunch the publish |
@@ -38,11 +39,12 @@ Do not activate for map sprite/glyph assets (style sheet icons: `map-assets-*` t
 1. Confirm the region, whether OSM content changed, and the target environment.
 2. Staging: run `make map-tiles-publish-staging` with the chosen flags; capture the version, archive path and config PR branch from its output.
 3. Production: upload the verified archive with `api-upload-map-tiles-production`, open the bump PR with `map-tiles-bump-pr ENVIRONMENT=production`; after the user merges it, dispatch `1-PROD API` on `main` (workflow display name, not file name), then verify with `verify-published.ts --require-live` against production.
-4. Report the config PR URL and state that merging it (API deploy) is the go-live; do not merge without the user.
+4. After a verified publish, ask the user whether to reclaim the local build cache; if yes, `rm -rf .tools/cache` (the next publish re-downloads sources and the extract). Record the answer in the report.
+5. Report the config PR URL and state that merging it (API deploy for staging; the `1-PROD API` dispatch for production) is the go-live; do not merge or dispatch without the user.
 
 ## Output Contract
 
-Return: environment, region, version, archive path, upload target result, config PR URL, verification output, and that go-live happens when the config PR merges.
+Return: environment, region, version, archive path, upload target result, config PR URL, verification output, whether the local build cache was kept or reclaimed, and that go-live happens when the config PR merges (plus the `1-PROD API` dispatch for production).
 
 ## References
 
