@@ -323,26 +323,20 @@ lint: ## Run linters across workspaces via Turborepo
 	bun run lint
 
 .PHONY: format
-format: ## Run prettier to format code
-	bunx prettier --write .
+format: ## Format code with bun fmt
+	bun fmt .
 
 .PHONY: format-staged
-format-staged: ## Run prettier on staged files only
-	@files=$$(git diff --cached --name-only --diff-filter=d 2>/dev/null); \
-	if [ -n "$$files" ]; then \
-		echo "$$files" | xargs bunx prettier --write --ignore-unknown; \
-	fi
+format-staged: ## Format staged files only with bun fmt
+	@bun fmt --staged
 
 .PHONY: format-check
-format-check: ## Check code formatting using prettier
-	bunx prettier --check .
+format-check: ## Check code formatting with bun fmt
+	bun fmt --check .
 
 .PHONY: format-check-staged
-format-check-staged: ## Check code formatting on staged files using prettier
-	@files=$$(git diff --cached --name-only --diff-filter=d 2>/dev/null); \
-	if [ -n "$$files" ]; then \
-		echo "$$files" | xargs bunx prettier --check --ignore-unknown; \
-	fi
+format-check-staged: ## Check formatting on staged files with bun fmt
+	@bun fmt --staged --check
 
 .PHONY: typecheck
 typecheck: ## Run TypeScript type checks across workspaces via Turborepo
