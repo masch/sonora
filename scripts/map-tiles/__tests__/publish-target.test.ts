@@ -9,13 +9,22 @@
  * two derivations have to be the same variable, and this is the test that says so.
  */
 import { describe, expect, it } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO = fileURLToPath(new URL('../../..', import.meta.url));
-const MAKEFILE = readFileSync(join(REPO, 'Makefile'), 'utf8');
-
+// Targets live in make/*.mk since the Makefile split: parse the root plus every include, in
+// include order, so recipeOf sees the same recipe text Make resolves at run time.
+const MAKEFILE = [
+  join(REPO, 'Makefile'),
+  ...readdirSync(join(REPO, 'make'))
+    .filter((f) => f.endsWith('.mk'))
+    .sort()
+    .map((f) => join(REPO, 'make', f)),
+]
+  .map((p) => readFileSync(p, 'utf8'))
+  .join('\n');
 /** The recipe lines of one target, without the target line itself. */
 function recipeOf(target: string): string {
   const lines = MAKEFILE.split('\n');
