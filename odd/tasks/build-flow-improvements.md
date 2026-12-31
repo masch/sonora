@@ -1,8 +1,8 @@
 # Tasks: Build Flow Improvements
 
 **Feature**: `build-flow-improvements`
-**Status**: implemented on `feat/build-flow-improvements`; awaiting PR CI validation for T1–T3
-**Branch**: not created yet; cut a feature branch from `main` (AGENTS.md §9)
+**Status**: implemented on `feat/build-flow-improvements`; awaiting push and PR (user decision)
+**Branch**: `feat/build-flow-improvements` (5 commits on top of `main` at `f17af3a`)
 
 ## Context
 
@@ -33,22 +33,24 @@ Follow-up to the merged `build-pipeline-speed` work (PR #763 and #764, main at `
 
 ## Tasks
 
-| ID  | Description                                               | Specs   | Route  | Commit |
-| --- | --------------------------------------------------------- | ------- | ------ | ------ |
-| T1  | Cache mobile `verify-*` bundles in CI                     | S2, S10 | inline | —      |
-| T2  | Deduplicate shared/API CI test execution                  | S3, S10 | inline | —      |
-| T3  | Cache Playwright Chromium in CI                           | S4, S10 | inline | —      |
-| T4  | Split Makefile includes and add `scripts-typecheck-force` | S5, S10 | inline | —      |
-| T5  | Normalize `test-changed` change selection                 | S6, S10 | inline | —      |
-| T6  | Parallelize/speed up pre-commit hook via Turbo            | S7, S10 | inline | —      |
-| T7  | Add unified coverage target                               | S8, S10 | inline | —      |
+| ID  | Description                                               | Specs   | Route  | Commit  |
+| --- | --------------------------------------------------------- | ------- | ------ | ------- |
+| T1  | Cache mobile `verify-*` bundles in CI                     | S2, S10 | inline | e5b2850 |
+| T2  | Deduplicate shared/API CI test execution                  | S3, S10 | inline | e5b2850 |
+| T3  | Cache Playwright Chromium in CI                           | S4, S10 | inline | e5b2850 |
+| T4  | Split Makefile includes and add `scripts-typecheck-force` | S5, S10 | inline | 6212b14 |
+| T5  | Normalize `test-changed` change selection                 | S6, S10 | inline | c154a89 |
+| T6  | Parallelize/speed up pre-commit hook via Turbo            | S7, S10 | inline | c154a89 |
+| T7  | Add unified coverage target                               | S8, S10 | inline | c154a89 |
 
 ## Log
 
 - **L1** — User's original request, verbatim: "armamos otro flujo ODD para todos los piuntos y los encramos en una session nueva?"
 - **L2** — Follow-up to merged `build-pipeline-speed`: PR #763 (`4204564`) and PR #764 (`f17af3a`) are merged on `main`; local main is at `f17af3a`, `make validate` and `make test` exit 0. The seven candidate improvements come from the post-merge assessment: mobile verify bundle caching, CI test dedup, Playwright Chromium cache, Makefile split + `scripts-typecheck-force`, `test-changed` normalization, pre-commit parallelization, and unified coverage.
-- **L3** — Plan is written for execution in a fresh session; no implementation started and this document is intentionally left uncommitted on `main`.
+- **L3** — (superseded by L4–L9: the plan was executed on this branch starting with `e5b2850`.)
 - **L4** — Implementation started in a fresh session on branch `feat/build-flow-improvements`. T1–T3 (`e5b2850`): `ci-pr.yml` caches `verify-web` (`apps/mobile/dist` + worker) and `verify-android`/`verify-ios` (`/tmp/sonora-*-bundle`) keyed by mobile/shared inputs and runs the same guards on cache hits; `validate-shared` runs shared tests once; `validate-api` runs API lint only while `ci-api.yml` owns API tests+typecheck (paths widened to `bun.lock`, `turbo.json`); `ci-map-tiles.yml` caches `~/.cache/ms-playwright` keyed by installed Playwright version and keeps `playwright install-deps chromium`. Local evidence: YAML parses, Playwright version resolves to `1.64.1`; cache-hit/CI wall-clock behavior is pending the PR CI run.
 - **L5** — T4 (`6212b14`): Makefile split into `make/{mobile,api,map,ci,deploy}.mk` behind `-include` in original order, `scripts-typecheck-force` added, `help` scans `$(MAKEFILE_LIST)`, Makefile contract test reads all `make/*.mk`. Evidence: `make help` diff is the baseline plus only `scripts-typecheck-force`; target set diff is missing=[] added=[scripts-typecheck-force]; `make test-scripts` exits 0. Note: the format hook's `git add -u` swept the `.githooks/pre-commit` parallelization edit into this commit.
 - **L6** — T5–T7 (`c154a89`): `scripts/test-changed.ts` replaces the mixed `--changed`/`--changedSince` behavior (changed test file runs alone; changed workspace source runs full workspace; changed shared source runs shared+api+mobile+admin; clean tree exits 0) with 6 unit tests; `make test-ci` runs `turbo run test --output-logs=errors-only`; pre-commit runs `test-ci`, `lint`, `typecheck` concurrently in background subshells preserving order and fail-fast gate before `doctor-ci`/`deps-check`/`expo-doctor`/`gga`; `make coverage` runs `bun test --coverage` for api/shared and Jest `--coverage` for mobile/admin.
+- **L8** — Native review outcomes per commit: `e5b2850` escalated with two CRITICAL cache-key findings (R3-001, R4-cache-verify-web-key), resolved by `74593c1`; `74593c1`, `c154a89` and `eda6166` approved and closed by native review; `6212b14` (~2000 mechanical lines) exceeds the native reviewer context budget and was not natively reviewable — a per-domain split attempt was blocked because intermediate states cannot pass the pre-commit hook (L9). Structural verification stands for `6212b14`: `make help` diff is baseline plus `scripts-typecheck-force`; target set diff is missing=[] added=[scripts-typecheck-force]; `make validate` and `make test-scripts` exit 0.
+- **L9** — Discovered during the split attempt: the pre-`c154a89` `test-ci` recipe (`cd apps/mobile && bun run jest …`) cannot pass — jest is a devDependency, not a package script (bun: `Script not found "jest"`). The turbo-based `test-ci` in `c154a89` fixes it. Recorded so future rebases over that range know those intermediate states cannot pass the hook.
 - **L7** — Acceptance evidence (S10): `make validate`, `make test`, `make deps-check`, `make test-scripts` all exit 0. `make coverage` exits 0 and reports all four workspaces (api, shared, mobile, admin). `make test-changed`: clean tree prints `no changed test inputs.` and exits 0; touching `apps/api/src/utils/__tests__/db-errors.test.ts` ran only that file (4 pass); touching `packages/shared/src/index.ts` ran shared (406), api (750), mobile (1385), admin (27 tests) full suites. Pre-commit wall time dropped from 46s (old hook, T1–T3 commit) to 29s (parallel hook, T4 commit). CI-level cache/parallel wall-clock improvement (T1–T3) still needs the PR CI run to confirm. Commit slice exceeds the 400-line review guideline because the Makefile split is a mechanical move of ~1935 lines; split boundary is the Makefile-split commit `6212b14`.
