@@ -27,7 +27,6 @@
     "tailwindcss": "4.3.4",
     "typescript": "6.0.3",
     "typescript-eslint": "8.72.1",
-    "vitest": "4.1.12",
     "zustand": "5.0.16"
   },
   "overrides": {
@@ -49,6 +48,7 @@
     "pbf": "5.1.2",
     "playwright": "1.64.1",
     "pmtiles": "4.5.0",
-    "turbo": "2.10.12"
+    "turbo": "2.10.12",
+    "bun-types": "1.5.0"
   }
 }

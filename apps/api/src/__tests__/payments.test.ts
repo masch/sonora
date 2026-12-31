@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'bun:test';
 import app, { setDbClient } from '../index';
 import { createPaymentProviders } from '../payments';
 import { logger, PURCHASE_STATUSES, type PurchaseStatus } from '@sonora/shared';

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'bun:test';
 import { isHashed, runMigration, formatReport } from '../../src/scripts/migrations/migrate-helpers';
 import type {
   MigrationConfig,

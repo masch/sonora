@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'bun:test';
 import { MercadoPagoConfig, Preference } from 'mercadopago';
 
 vi.mock('mercadopago', () => {
@@ -53,7 +53,7 @@ describe('Mercado Pago SDK Integration', () => {
 
     const result = await preference.create(preferenceData);
 
-    expect(mockCreate).toHaveBeenCalledWith(preferenceData);
-    expect(result).toEqual(mockResponse);
+    expect(mockCreate).toHaveBeenCalledWith(preferenceData as never);
+    expect(result).toEqual(mockResponse as unknown as typeof result);
   });
 });

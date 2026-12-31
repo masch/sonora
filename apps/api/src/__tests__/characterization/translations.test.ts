@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'bun:test';
 import app from '../../index';
 
 const ENV_AUTH = { ADMIN_API_KEY: 'test-admin-key' };

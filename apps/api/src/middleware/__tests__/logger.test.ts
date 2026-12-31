@@ -1,6 +1,6 @@
 import { logger } from '@sonora/shared';
 import { Hono } from 'hono';
-import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+import { beforeEach, describe, expect, it, vi, type Mock } from 'bun:test';
 import { customLogger } from '../logger';
 
 vi.mock('@sonora/shared', () => ({

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'bun:test';
 import { LEAD_SOURCES, LeadPostBodySchema, type LeadPostBody } from '../index';
 
 describe('LEAD_SOURCES enum', () => {
