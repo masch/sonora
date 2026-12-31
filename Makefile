@@ -6,7 +6,8 @@
 # Interactive recipes rely on bash builtins (`read -s -u 3`): GNU make defaults to /bin/sh, and
 # on dash-based systems the hidden read fails, so the shell is fixed here. Every recipe already
 # assumes bash-compatible constructs.
-SHELL := /bin/bash
+SHELL := bash
+.SHELLFLAGS := -eu -o pipefail -c
 
 # ── Convenience ────────────────────────────────
 
@@ -1974,5 +1975,4 @@ help: ## Print this help message
 	@echo "Usage: make [target]"
 	@echo ""
 	@echo "Targets:"
-	@grep -hE '^[a-zA-Z_-]+:.*?## .*$$' Makefile | sort | \
-		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-32s\033[0m %s\n", $$1, $$2}'
+	@awk 'BEGIN {FS = ":.*?## "} /^[a-zA-Z0-9_.-]+:.*?## / {if (length($$1) > max) max = length($$1); targets[$$1] = $$2} END {for (t in targets) printf "  \033[36m%-" (max + 2) "s\033[0m %s\n", t, targets[t]}' Makefile | sort
