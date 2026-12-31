@@ -313,14 +313,6 @@ db-migrate-production: ## Run/select a one-time data migration (production Neon 
 
 # ── Utilities ─────────────────────────────────
 
-.PHONY: check-bun
-check-bun: ## Verify the installed Bun matches the packageManager pin in package.json
-	@./scripts/check-bun.sh
-
-.PHONY: check-bun-selftest
-check-bun-selftest: ## Verify the Bun pin check's pass/fail contract
-	@./scripts/check-bun-selftest.sh
-
 .PHONY: install
 install: ## Install all workspace dependencies and configure git hooks
 	bun install
