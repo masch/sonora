@@ -2,10 +2,17 @@
   "name": "sonora-monorepo",
   "private": true,
   "version": "1.0.0",
+  "packageManager": "bun@1.5.0",
   "workspaces": [
     "apps/*",
     "packages/*"
   ],
+  "scripts": {
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "build": "turbo run build"
+  },
   "catalog": {
     "@babel/runtime": "7.29.20",
     "@tailwindcss/postcss": "4.3.4",
@@ -41,6 +48,7 @@
     "lightningcss": "catalog:",
     "pbf": "5.1.2",
     "playwright": "1.64.1",
-    "pmtiles": "4.5.0"
+    "pmtiles": "4.5.0",
+    "turbo": "2.10.12"
   }
 }

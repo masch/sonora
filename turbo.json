@@ -1,0 +1,22 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "build/**"],
+      "envMode": "loose"
+    },
+    "lint": {
+      "dependsOn": ["^lint"],
+      "envMode": "loose"
+    },
+    "typecheck": {
+      "dependsOn": ["^typecheck"],
+      "envMode": "loose"
+    },
+    "test": {
+      "dependsOn": ["^test"],
+      "envMode": "loose"
+    }
+  }
+}

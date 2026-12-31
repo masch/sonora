@@ -313,17 +313,22 @@ db-migrate-production: ## Run/select a one-time data migration (production Neon 
 
 # ── Utilities ─────────────────────────────────
 
+.PHONY: check-bun
+check-bun: ## Verify the installed Bun matches the packageManager pin in package.json
+	@./scripts/check-bun.sh
+
+.PHONY: check-bun-selftest
+check-bun-selftest: ## Verify the Bun pin check's pass/fail contract
+	@./scripts/check-bun-selftest.sh
+
 .PHONY: install
 install: ## Install all workspace dependencies and configure git hooks
 	bun install
 	git config core.hooksPath .githooks
 
 .PHONY: lint
-lint: ## Run linters across workspaces
-	bun --filter @sonora/mobile lint
-	bun --filter @sonora/shared lint
-	bun --filter @sonora/admin lint
-	bun --filter @sonora/api lint
+lint: ## Run linters across workspaces via Turborepo
+	bun run lint
 
 .PHONY: format
 format: ## Run prettier to format code
@@ -348,10 +353,8 @@ format-check-staged: ## Check code formatting on staged files using prettier
 	fi
 
 .PHONY: typecheck
-typecheck: ## Run TypeScript type checks across workspaces
-	bun --filter @sonora/mobile typecheck
-	bun --filter @sonora/api typecheck
-	bun --filter @sonora/admin typecheck
+typecheck: ## Run TypeScript type checks across workspaces via Turborepo
+	bun run typecheck
 
 .PHONY: admin-dev
 admin-dev: ## Launch Expo dev server for Admin Web
@@ -1572,7 +1575,8 @@ test-admin: ## Run admin app tests (Jest, one-shot)
 	cd apps/admin && bun run jest --passWithNoTests --watchAll=false
 
 .PHONY: test
-test: test-front test-back test-shared test-admin ## Run all tests (frontend + backend + shared + admin)
+test: ## Run all tests (frontend + backend + shared + admin) via Turborepo
+	bun run test
 
 .PHONY: test-ci
 test-ci: ## Run all tests silently (for pre-commit/CI)

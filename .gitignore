@@ -4,6 +4,9 @@
 
 node_modules/
 
+# Turborepo local cache
+.turbo/
+
 # TypeScript
 *.tsbuildinfo
 

@@ -93,7 +93,7 @@
     "format:check": "prettier --check .",
     "lint": "expo lint --max-warnings 0",
     "typecheck": "tsc --noEmit",
-    "test": "jest --watchAll",
+    "test": "jest --passWithNoTests --watchAll=false",
     "doctor": "react-doctor",
     "firebase-cli": "firebase"
   },
