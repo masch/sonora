@@ -7,7 +7,6 @@
 # on dash-based systems the hidden read fails, so the shell is fixed here. Every recipe already
 # assumes bash-compatible constructs.
 SHELL := bash
-.SHELLFLAGS := -eu -o pipefail -c
 
 # ── Convenience ────────────────────────────────
 
