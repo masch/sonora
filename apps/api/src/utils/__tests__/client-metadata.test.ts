@@ -1,5 +1,5 @@
 import type { Context } from 'hono';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { getClientMetadata, UNKNOWN_CLIENT_METADATA } from '../client-metadata';
 
 function createMockContext(headers: Record<string, string | undefined>): Context {

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'bun:test';
 import { injectDb, setDbClient, getDbClient } from '../db-injector';
 import { Hono } from 'hono';
 import * as db from '../../db';

@@ -2,7 +2,7 @@ import { en, es } from '@sonora/shared';
 import { existsSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 import {
   assertSeedEnv,
   baseExperiences,

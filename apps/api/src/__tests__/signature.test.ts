@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'bun:test';
 import { validateMercadoPagoSignature } from '../payments/signature';
 
 const TEST_SECRET = 'test-secret-123';

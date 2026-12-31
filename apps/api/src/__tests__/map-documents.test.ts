@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 
 import app, { setDbClient } from '../index';
 import { SUPPORTED_LANGUAGES } from '@sonora/shared';
@@ -395,6 +395,6 @@ describe('POST /map-documents bindings', () => {
 
     expect(res.status).toBe(201);
     const bindingInsert = mockDb.inserts[1].values as { experienceId: string }[];
-    expect(bindingInsert).toEqual([{ documentId: 'doc-1', experienceId: newlyBound }]);
+    expect(bindingInsert as unknown[]).toEqual([{ documentId: 'doc-1', experienceId: newlyBound }]);
   });
 });

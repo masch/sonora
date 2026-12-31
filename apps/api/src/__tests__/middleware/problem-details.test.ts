@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi } from 'bun:test';
 import { logger } from '@sonora/shared';
 import {
   HTTP,
@@ -49,7 +49,7 @@ describe('ERRORS constants', () => {
       expect(err.status).toBeTypeOf('number');
       const expectedCode =
         key === 'VALIDATION' ? 'VALIDATION_ERROR' : key === 'INTERNAL' ? 'INTERNAL_ERROR' : key;
-      expect(err.code).toBe(expectedCode);
+      expect(err.code).toBe(expectedCode as typeof err.code);
     }
   });
 

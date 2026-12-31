@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'bun:test';
 import {
   RemoteConfigPayloadSchema,
   RemoteConfigAppVersionSchema,
@@ -277,14 +277,14 @@ describe('RemoteConfigPayloadSchema', () => {
       map,
     });
 
-    const region = {
+    const region: RemoteConfigPayload['map']['regions'][string] = {
       bbox: [-64.83, -32.28, -64.66, -32.12],
       label: 'Valle de Calamuchita',
       archiveUrl: 'https://api.example/media/public/tiles/calamuchita/v1.pmtiles',
       archiveBytes: 1_234_567,
     };
 
-    const download = {
+    const download: RemoteConfigPayload['map']['download'] = {
       preload: ['calamuchita'],
       autoMaxBytes: 8_000_000,
       cacheMaxBytes: 100_000_000,

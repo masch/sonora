@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'bun:test';
 import { flatten, setNested, serializeToTS, renderTSFile, diffFlat } from '../sync-helpers';
 
 describe('flatten', () => {
@@ -56,7 +56,7 @@ describe('setNested', () => {
   });
 
   it('preserves existing siblings', () => {
-    const obj = { common: { learnMore: 'Learn' } };
+    const obj: { common: Record<string, string> } = { common: { learnMore: 'Learn' } };
     setNested(obj, 'common.dismiss', 'Dismiss');
     expect(obj).toEqual({
       common: { learnMore: 'Learn', dismiss: 'Dismiss' },

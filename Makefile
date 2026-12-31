@@ -1568,8 +1568,8 @@ test: ## Run all tests (frontend + backend + shared + admin) via Turborepo
 .PHONY: test-ci
 test-ci: ## Run all tests silently (for pre-commit/CI)
 	cd apps/mobile && bun run jest --passWithNoTests --watchAll=false --silent
-	cd apps/api && bun run test --reporter=dot --silent
-	cd packages/shared && bun run test --reporter=dot --silent
+	cd apps/api && bun run test --silent
+	cd packages/shared && bun run test --silent
 	cd apps/admin && bun run jest --passWithNoTests --watchAll=false --silent
 
 .PHONY: test-changed

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
 
 import {
   REFERENCE_IMAGE_LIMITS,
@@ -452,7 +452,9 @@ describe('GET /media/public/:key', () => {
     const res = await requestAt(STAGING_ORIGIN, 'styles/v2.json', { PUBLIC_BUCKET: bucket });
 
     expect(res.status).toBe(200);
-    expect(new Uint8Array(await res.arrayBuffer())).toEqual(otherStyle.bytes);
+    expect(Array.from(new Uint8Array(await res.arrayBuffer()))).toEqual(
+      Array.from(otherStyle.bytes),
+    );
   });
 
   it('rewrites the version the environment names instead of the compiled one', async () => {
@@ -478,7 +480,7 @@ describe('GET /media/public/:key', () => {
     const res = await requestAt(STAGING_ORIGIN, mapStyleKey(), { PUBLIC_BUCKET: bucket });
 
     expect(res.status).toBe(200);
-    expect(new Uint8Array(await res.arrayBuffer())).toEqual(raw.bytes);
+    expect(Array.from(new Uint8Array(await res.arrayBuffer()))).toEqual(Array.from(raw.bytes));
     expect(warn).toHaveBeenCalled();
     expect(String(warn.mock.calls[0]?.[1])).toContain(mapStyleKey());
   });
@@ -493,7 +495,7 @@ describe('GET /media/public/:key', () => {
     const res = await requestAt(STAGING_ORIGIN, mapStyleKey(), { PUBLIC_BUCKET: bucket });
 
     expect(res.status).toBe(200);
-    expect(new Uint8Array(await res.arrayBuffer())).toEqual(raw.bytes);
+    expect(Array.from(new Uint8Array(await res.arrayBuffer()))).toEqual(Array.from(raw.bytes));
     expect(warn).toHaveBeenCalled();
   });
 

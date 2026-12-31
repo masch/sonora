@@ -1,5 +1,5 @@
 import { sign } from 'hono/jwt';
-import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
+import { describe, expect, it, beforeEach, afterEach, vi } from 'bun:test';
 import app, { setDbClient } from '../index';
 
 const mockR2Bucket = {

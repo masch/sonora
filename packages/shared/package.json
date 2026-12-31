@@ -9,13 +9,11 @@
     "@babel/runtime": "catalog:"
   },
   "devDependencies": {
-    "@vitest/coverage-v8": "4.1.12",
-    "vitest": "catalog:",
     "eslint": "catalog:",
     "typescript-eslint": "catalog:"
   },
   "scripts": {
-    "test": "vitest run",
+    "test": "bun test",
     "lint": "eslint src --max-warnings 0",
     "typecheck": "bun check -i",
     "typecheck:force": "bun check -i --force"

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import app, { setDbClient } from '../index';
@@ -226,7 +226,7 @@ describe('GET /experiences', () => {
     expect(res.status).toBe(200);
 
     const dialect = new PgDialect();
-    const orderSql = ((mockDb.orderBy as Mock).mock.calls[0] as unknown[])
+    const orderSql = ((mockDb.orderBy as Mock<any>).mock.calls[0] as unknown[])
       .map((term) => dialect.sqlToQuery(term as never).sql)
       .join(', ');
     expect(orderSql).toContain('"order" asc');
@@ -773,9 +773,12 @@ describe('GET /experiences reference documents', () => {
     expect(res.status).toBe(200);
 
     const dialect = new PgDialect();
-    const boundByPayload = (mockDb.where as Mock).mock.calls
+    const boundByPayload = (mockDb.where as Mock<any>).mock.calls
       .map((call: unknown[]) => dialect.sqlToQuery(call[0] as never))
-      .filter((query) => query.sql.includes(' in ') && query.params.includes('exp-in-payload'));
+      .filter(
+        (query: ReturnType<PgDialect['sqlToQuery']>) =>
+          query.sql.includes(' in ') && query.params.includes('exp-in-payload'),
+      );
 
     expect(boundByPayload).toHaveLength(1);
     expect(boundByPayload[0].sql).toContain('experience_id');

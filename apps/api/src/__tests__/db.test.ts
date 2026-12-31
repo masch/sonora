@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'bun:test';
 import { isUniqueViolation } from '../index';
 
 describe('isUniqueViolation', () => {
@@ -58,7 +58,7 @@ describe('isUniqueViolation', () => {
 
 import { createDbClient } from '../db';
 import { Pool } from 'pg';
-import { vi } from 'vitest';
+import { vi } from 'bun:test';
 
 vi.mock('pg', async (importOriginal) => {
   const actual = await importOriginal<typeof import('pg')>();

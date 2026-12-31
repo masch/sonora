@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'bun:test';
 import { baseExperiences } from '../db/seed-data';
 import { type GeoMode, en, es } from '@sonora/shared';
 

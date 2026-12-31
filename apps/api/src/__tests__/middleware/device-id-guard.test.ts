@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi } from 'bun:test';
 import { Hono } from 'hono';
 import { deviceIdGuard } from '../../middleware/device-id-guard';
 import { injectDeviceId } from '../../middleware/device-id';

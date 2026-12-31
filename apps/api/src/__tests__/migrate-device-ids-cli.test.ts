@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'bun:test';
 import { parseArgs } from '../../src/scripts/migrations/migrate-cli';
 import type { MigrationConfig } from '../../src/scripts/migrations/migrate-helpers';
 
