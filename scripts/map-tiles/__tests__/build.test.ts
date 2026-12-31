@@ -910,6 +910,7 @@ describe('probeToolchain', () => {
       expect(outcome.exitCode).toBe(0);
       // One `-version` from the probe, one `-jar` from the tiler: both the same executable.
       const invoked = readFileSync(calls, 'utf8').trim().split('\n');
+      console.error('INVOKED', JSON.stringify(invoked));
       expect(invoked).toHaveLength(2);
       expect(invoked[0]).toBe('-version');
       expect(invoked[1]).toContain('-jar');
