@@ -184,7 +184,7 @@ A **git pre-commit hook** (`.githooks/pre-commit`) runs on every commit and exec
 
 If any blocking step fails, the commit is rejected.
 
-The `validate` target (`make validate`: `format-staged` → `lint` → `typecheck` → `doctor-ci` → `test` → `gga`) can be run manually for the same development gate. `make test-scripts` additionally runs the shell suites that pin the env-loader contract and the `test-changed` planner.
+The `validate` target (`make validate`: `format-staged` → `lint` → `typecheck` → `doctor-ci` → `test` → `gga`) can be run manually for the same development gate. `make test-scripts` additionally runs the shell suites that pin the env-loader contract. For a quick local signal after touching one file, run its workspace suite directly (for example `cd apps/api && bun run test`); Bun and the Turborepo cache make the full suites fast enough that no per-file selection step is needed.
 
 ## Project structure
 

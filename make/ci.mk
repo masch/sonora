@@ -24,10 +24,6 @@ test: ## Run all tests (frontend + backend + shared + admin) via Turborepo
 test-ci: ## Run all workspace tests via Turborepo (cached, quiet; for pre-commit/CI)
 	bun turbo run test --output-logs=errors-only
 
-.PHONY: test-changed
-test-changed: ## Run only tests affected by uncommitted changes (local loop)
-	bun run scripts/test-changed.ts
-
 .PHONY: check-affected
 check-affected: ## Run lint, typecheck and tests for packages changed against origin/main
 	bun turbo run lint typecheck test --filter=...[origin/main]
