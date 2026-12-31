@@ -115,7 +115,7 @@ jobs:
           path: |
             apps/mobile/dist
             apps/mobile/public/maplibre-gl-worker.js
-          key: verify-web-${{ runner.os }}-${{ hashFiles('apps/mobile/*.ts', 'apps/mobile/*.js', 'apps/mobile/*.json', 'apps/mobile/*.mjs', 'apps/mobile/*.css', 'apps/mobile/__mocks__/**', 'apps/mobile/src/**', 'apps/mobile/assets/**', 'apps/mobile/plugins/**', 'apps/mobile/scripts/**', 'packages/shared/src/**', 'packages/shared/package.json', 'bun.lock', 'turbo.json') }}
+          key: verify-web-${{ runner.os }}-${{ hashFiles('apps/mobile/*.ts', 'apps/mobile/*.js', 'apps/mobile/*.json', 'apps/mobile/*.mjs', 'apps/mobile/*.css', 'apps/mobile/__mocks__/**', 'apps/mobile/src/**', 'apps/mobile/assets/**', 'apps/mobile/plugins/**', 'apps/mobile/scripts/**', 'packages/shared/src/**', 'packages/shared/package.json', 'package.json', 'bun.lock', 'bunfig.toml', 'turbo.json', 'Makefile', 'make/*.mk', '.github/workflows/ci-pr.yml') }}
       - name: Verify Web Bundle (catch CJS interop bugs)
         if: ${{ (needs.changes.outputs.mobile == 'true' || needs.changes.outputs.config == 'true') && steps.cache-verify-web.outputs.cache-hit != 'true' }}
         run: make verify-web
@@ -136,7 +136,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: /tmp/sonora-android-bundle
-          key: verify-android-${{ runner.os }}-${{ hashFiles('apps/mobile/*.ts', 'apps/mobile/*.js', 'apps/mobile/*.json', 'apps/mobile/*.mjs', 'apps/mobile/*.css', 'apps/mobile/__mocks__/**', 'apps/mobile/src/**', 'apps/mobile/assets/**', 'apps/mobile/plugins/**', 'apps/mobile/scripts/**', 'packages/shared/src/**', 'packages/shared/package.json', 'bun.lock', 'turbo.json') }}
+          key: verify-android-${{ runner.os }}-${{ hashFiles('apps/mobile/*.ts', 'apps/mobile/*.js', 'apps/mobile/*.json', 'apps/mobile/*.mjs', 'apps/mobile/*.css', 'apps/mobile/__mocks__/**', 'apps/mobile/src/**', 'apps/mobile/assets/**', 'apps/mobile/plugins/**', 'apps/mobile/scripts/**', 'packages/shared/src/**', 'packages/shared/package.json', 'package.json', 'bun.lock', 'bunfig.toml', 'turbo.json', 'Makefile', 'make/*.mk', '.github/workflows/ci-pr.yml') }}
       - name: Bundle the Android JavaScript
         if: ${{ needs.changes.outputs.mobile == 'true' && steps.cache-verify-android.outputs.cache-hit != 'true' }}
         run: make verify-android
@@ -150,7 +150,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: /tmp/sonora-ios-bundle
-          key: verify-ios-${{ runner.os }}-${{ hashFiles('apps/mobile/*.ts', 'apps/mobile/*.js', 'apps/mobile/*.json', 'apps/mobile/*.mjs', 'apps/mobile/*.css', 'apps/mobile/__mocks__/**', 'apps/mobile/src/**', 'apps/mobile/assets/**', 'apps/mobile/plugins/**', 'apps/mobile/scripts/**', 'packages/shared/src/**', 'packages/shared/package.json', 'bun.lock', 'turbo.json') }}
+          key: verify-ios-${{ runner.os }}-${{ hashFiles('apps/mobile/*.ts', 'apps/mobile/*.js', 'apps/mobile/*.json', 'apps/mobile/*.mjs', 'apps/mobile/*.css', 'apps/mobile/__mocks__/**', 'apps/mobile/src/**', 'apps/mobile/assets/**', 'apps/mobile/plugins/**', 'apps/mobile/scripts/**', 'packages/shared/src/**', 'packages/shared/package.json', 'package.json', 'bun.lock', 'bunfig.toml', 'turbo.json', 'Makefile', 'make/*.mk', '.github/workflows/ci-pr.yml') }}
       - name: Bundle the iOS JavaScript
         if: ${{ needs.changes.outputs.mobile == 'true' && steps.cache-verify-ios.outputs.cache-hit != 'true' }}
         run: make verify-ios
