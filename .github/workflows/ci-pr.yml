@@ -32,14 +32,17 @@ jobs:
               - 'apps/mobile/**'
               - 'packages/shared/**'
               - 'bun.lock'
+              - 'turbo.json'
             api:
               - 'apps/api/**'
               - 'packages/shared/**'
               - 'bun.lock'
+              - 'turbo.json'
             admin:
               - 'apps/admin/**'
               - 'packages/shared/**'
               - 'bun.lock'
+              - 'turbo.json'
             config:
               - 'bun.lock'
               - 'apps/mobile/package.json'
@@ -85,8 +88,7 @@ jobs:
       - uses: ./.github/actions/setup
       - run: make test-front
       - run: make test-shared
-      - run: bun --filter @sonora/mobile lint
-      - run: bun --filter @sonora/mobile typecheck
+      - run: bun turbo run lint typecheck --filter=@sonora/mobile
       - name: Fetch base branch for diff scan
         if: github.event_name == 'pull_request'
         run: git fetch --no-tags --depth=1 origin ${{ github.event.pull_request.base.ref }}
@@ -120,7 +122,7 @@ jobs:
       - uses: ./.github/actions/setup
       - run: make api-test
       - run: make test-shared
-      - run: bun --filter @sonora/api typecheck
+      - run: bun turbo run lint typecheck --filter=@sonora/api
 
   validate-admin:
     needs: changes
@@ -131,5 +133,4 @@ jobs:
       - uses: ./.github/actions/setup
       - run: make test-admin
       - run: make test-shared
-      - run: bun --filter @sonora/admin lint
-      - run: bun --filter @sonora/admin typecheck
+      - run: bun turbo run lint typecheck --filter=@sonora/admin

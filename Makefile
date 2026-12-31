@@ -6,7 +6,7 @@
 # Interactive recipes rely on bash builtins (`read -s -u 3`): GNU make defaults to /bin/sh, and
 # on dash-based systems the hidden read fails, so the shell is fixed here. Every recipe already
 # assumes bash-compatible constructs.
-SHELL := /bin/bash
+SHELL := bash
 
 # ── Convenience ────────────────────────────────
 
@@ -263,8 +263,8 @@ deps-check: ## Validate every workspace against the root bun catalog
 	bun scripts/check-deps.ts
 
 .PHONY: scripts-typecheck
-scripts-typecheck: ## Type-check scripts/ with tsc
-	bunx tsc --project scripts/tsconfig.json --noEmit
+scripts-typecheck: ## Type-check scripts/ incrementally with bun check
+	bun check -i --project scripts/tsconfig.json
 
 .PHONY: verify-openspec-archived
 verify-openspec-archived: ## Verify completed OpenSpec changes in openspec/changes/ are archived in openspec/archived/
@@ -319,39 +319,29 @@ install: ## Install all workspace dependencies and configure git hooks
 	git config core.hooksPath .githooks
 
 .PHONY: lint
-lint: ## Run linters across workspaces
-	bun --filter @sonora/mobile lint
-	bun --filter @sonora/shared lint
-	bun --filter @sonora/admin lint
-	bun --filter @sonora/api lint
+lint: ## Run linters across workspaces via Turborepo
+	bun run lint
 
 .PHONY: format
-format: ## Run prettier to format code
-	bunx prettier --write .
+format: ## Format code with bun fmt
+	bun fmt .
 
 .PHONY: format-staged
-format-staged: ## Run prettier on staged files only
-	@files=$$(git diff --cached --name-only --diff-filter=d 2>/dev/null); \
-	if [ -n "$$files" ]; then \
-		echo "$$files" | xargs bunx prettier --write --ignore-unknown; \
-	fi
+format-staged: ## Format staged files only with bun fmt
+	@bun fmt --staged
 
 .PHONY: format-check
-format-check: ## Check code formatting using prettier
-	bunx prettier --check .
+format-check: ## Check code formatting with bun fmt
+	bun fmt --check .
 
 .PHONY: format-check-staged
-format-check-staged: ## Check code formatting on staged files using prettier
-	@files=$$(git diff --cached --name-only --diff-filter=d 2>/dev/null); \
-	if [ -n "$$files" ]; then \
-		echo "$$files" | xargs bunx prettier --check --ignore-unknown; \
-	fi
+format-check-staged: ## Check formatting on staged files with bun fmt
+	@bun fmt --staged --check
 
 .PHONY: typecheck
-typecheck: ## Run TypeScript type checks across workspaces
-	bun --filter @sonora/mobile typecheck
-	bun --filter @sonora/api typecheck
-	bun --filter @sonora/admin typecheck
+typecheck: ## Run TypeScript type checks across workspaces and scripts via Turborepo
+	bun run typecheck
+	$(MAKE) scripts-typecheck
 
 .PHONY: admin-dev
 admin-dev: ## Launch Expo dev server for Admin Web
@@ -455,8 +445,8 @@ api-test-mp-staging: ## Run the integrated Mercado Pago payment status polling t
 	cd $(API_DIR) && DATABASE_URL="$$DATABASE_URL" bun src/scripts/test-mp-polling.ts
 
 .PHONY: api-typecheck
-api-typecheck: ## Run TypeScript type check for the API
-	cd $(API_DIR) && bun run typecheck
+api-typecheck: ## Run TypeScript type check for the API via Turborepo
+	bun turbo run typecheck --filter=@sonora/api
 
 .PHONY: api-deploy
 api-deploy: api-deploy-production ## Deploy Hono API to Cloudflare Workers (default = production, alias for api-deploy-production)
@@ -1572,14 +1562,26 @@ test-admin: ## Run admin app tests (Jest, one-shot)
 	cd apps/admin && bun run jest --passWithNoTests --watchAll=false
 
 .PHONY: test
-test: test-front test-back test-shared test-admin ## Run all tests (frontend + backend + shared + admin)
+test: ## Run all tests (frontend + backend + shared + admin) via Turborepo
+	bun run test
 
 .PHONY: test-ci
 test-ci: ## Run all tests silently (for pre-commit/CI)
 	cd apps/mobile && bun run jest --passWithNoTests --watchAll=false --silent
-	cd apps/api && bunx vitest run --reporter=dot --silent
-	cd packages/shared && bunx vitest run --reporter=dot --silent
+	cd apps/api && bun run test --reporter=dot --silent
+	cd packages/shared && bun run test --reporter=dot --silent
 	cd apps/admin && bun run jest --passWithNoTests --watchAll=false --silent
+
+.PHONY: test-changed
+test-changed: ## Run only tests affected by uncommitted changes (local loop)
+	cd apps/api && bun run test --changed
+	cd packages/shared && bun run test --changed
+	cd apps/mobile && bun run jest --passWithNoTests --watchAll=false --changedSince=HEAD
+	cd apps/admin && bun run jest --passWithNoTests --watchAll=false --changedSince=HEAD
+
+.PHONY: check-affected
+check-affected: ## Run lint, typecheck and tests for packages changed against origin/main
+	bun turbo run lint typecheck test --filter=...[origin/main]
 
 .PHONY: doctor-ci
 doctor-ci: ## Run React Doctor audit (diff scan, for pre-commit, blocking on warnings)
@@ -1610,7 +1612,7 @@ precommit-logs-watch: ## Follow logs from last pre-commit run in real-time
 # ── CI ────────────────────────────────────────
 
 .PHONY: validate
-validate: format-staged lint typecheck api-typecheck scripts-typecheck doctor-ci test gga ## Run full development gate (tests + lint + typecheck + gga + react-doctor diff scan)
+validate: format-staged lint typecheck doctor-ci test gga ## Run full development gate (tests + lint + typecheck + gga + react-doctor diff scan)
 
 .PHONY: api-validate
 api-validate: api-test api-typecheck ## Run API tests + typecheck
@@ -1972,5 +1974,4 @@ help: ## Print this help message
 	@echo "Usage: make [target]"
 	@echo ""
 	@echo "Targets:"
-	@grep -hE '^[a-zA-Z_-]+:.*?## .*$$' Makefile | sort | \
-		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-32s\033[0m %s\n", $$1, $$2}'
+	@awk 'BEGIN {FS = ":.*?## "} /^[a-zA-Z0-9_.-]+:.*?## / {if (length($$1) > max) max = length($$1); targets[$$1] = $$2} END {for (t in targets) printf "  \033[36m%-" (max + 2) "s\033[0m %s\n", t, targets[t]}' Makefile | sort

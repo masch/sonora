@@ -56,6 +56,8 @@ export interface MapReferenceProperties {
   labelColor?: string;
   /** Minimum map zoom at which the reference should be drawn. */
   minzoom?: number;
+  /** Which side of the point the label sits on when the frame is too narrow to fit it. */
+  labelSide?: string;
   /**
    * How many experiences share this point, when more than one publishes the same
    * place.

@@ -184,7 +184,6 @@ describe('worldDocuments', () => {
   it('draws no path for a trip without stops, and none for a track', () => {
     const keys = worldDocuments([{ ...trip, waypoints: [] }, track], {
       language: 'es',
-      translate,
     }).map((document) => document.key);
     expect(keys).toEqual([WORLD_POINTS_DOCUMENT_KEY]);
   });
@@ -192,7 +191,7 @@ describe('worldDocuments', () => {
   it('gives a trip the label priority, so a crowded frame keeps it', () => {
     // A frame wide enough to hold a whole paraje cannot place every label at every
     // zoom. What a walker came for wins: the trip, then the track.
-    const points = worldDocuments([track, trip], { language: 'es', translate })[0];
+    const points = worldDocuments([track, trip], { language: 'es' })[0];
     const sortKeys = new Map(
       points?.collection.features.map((feature) => [
         feature.properties.experienceSlug,
@@ -206,7 +205,6 @@ describe('worldDocuments', () => {
   it('drops a point whose coordinates are not finite', () => {
     const points = worldDocuments([{ ...track, latitude: Number.NaN }, trip], {
       language: 'es',
-      translate,
     })[0];
     expect(points?.collection.features).toHaveLength(1);
     expect(points?.collection.features[0]?.properties.experienceSlug).toBe(trip.slug);
