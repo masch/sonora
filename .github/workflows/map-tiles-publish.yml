@@ -1,0 +1,126 @@
+name: 4-CI Map Publish
+
+# Publish a map region archive from CI instead of a developer machine. The flow is the same
+# `make` targets a local publish runs (map-tiles-publish-staging, or build + upload + bump for
+# production), so CI and local runs share one recipe and one verification path. The job always
+# ends at the open config PR: go-live stays a human decision (merge for staging, merge plus the
+# manual 1-PROD API dispatch for production).
+#
+# Source caching: planetiler's inputs are large (~2.8 GB) and verified by checksum, so they are
+# cached across runs. The OSM extract is deliberately NOT cached here — a publish without
+# FRESH=0 must reflect today's OSM, and the cached extract cannot prove that.
+
+on:
+  workflow_dispatch:
+    inputs:
+      region:
+        description: Map region to publish
+        type: string
+        default: calamuchita
+      version:
+        description: Version to publish (v1, v2, ...; empty = first free, staging only)
+        type: string
+        default: ''
+      fresh:
+        description: Refresh the OSM extract (false = FRESH=0, style/patch-only publishes)
+        type: boolean
+        default: true
+      check:
+        description: Render-check the archive before uploading (CHECK=1)
+        type: boolean
+        default: true
+      environment:
+        description: Target environment
+        type: choice
+        options: [staging, production]
+        default: staging
+
+# Versions are create-only per key: two publishes for the same region must never overlap.
+concurrency:
+  group: map-publish-${{ github.event.inputs.region }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup
+
+      - name: Cache planetiler sources
+        uses: actions/cache@v5
+        with:
+          path: .tools/cache/planetiler/data/sources
+          key: map-sources-${{ runner.os }}-v1
+          restore-keys: map-sources-${{ runner.os }}-
+
+      - name: Cache Playwright Chromium (render check)
+        if: ${{ github.event.inputs.check == 'true' }}
+        id: playwright
+        run: echo "version=$(node -p "require('./node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Resolve Playwright cache key
+        if: ${{ github.event.inputs.check == 'true' }}
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
+      - name: Install Playwright
+        if: ${{ github.event.inputs.check == 'true' }}
+        run: |
+          bunx playwright install-deps chromium
+          if [ ! -d ~/.cache/ms-playwright ]; then bunx playwright install chromium; fi
+
+      - name: Publish to staging
+        if: ${{ github.event.inputs.environment == 'staging' }}
+        run: |
+          make map-tiles-publish-staging \
+            REGION="${{ github.event.inputs.region }}" \
+            VERSION="${{ github.event.inputs.version }}" \
+            FRESH="${{ github.event.inputs.fresh == 'true' && 1 || 0 }}" \
+            CHECK="${{ github.event.inputs.check == 'true' && 1 || 0 }}"
+
+      - name: Build for production
+        if: ${{ github.event.inputs.environment == 'production' }}
+        run: |
+          if [ -z "${{ github.event.inputs.version }}" ]; then
+            echo "Error: production publishes need an explicit VERSION (staging picks the first free one); nothing was built."
+            exit 1
+          fi
+          make map-tiles-toolchain
+          if [ "${{ github.event.inputs.fresh }}" = "true" ]; then
+            make map-tiles-build REGION="${{ github.event.inputs.region }}" REFRESH_EXTRACT=1
+          else
+            make map-tiles-build REGION="${{ github.event.inputs.region }}"
+          fi
+
+      - name: Render-check the production archive
+        if: ${{ github.event.inputs.environment == 'production' && github.event.inputs.check == 'true' }}
+        run: make map-tiles-render-check ARCHIVE=".tools/cache/out/${{ github.event.inputs.region }}.pmtiles"
+
+      - name: Upload and open the production config PR
+        if: ${{ github.event.inputs.environment == 'production' }}
+        run: |
+          make api-upload-map-tiles-production \
+            REGION="${{ github.event.inputs.region }}" \
+            VERSION="${{ github.event.inputs.version }}" \
+            ARCHIVE=".tools/cache/out/${{ github.event.inputs.region }}.pmtiles" \
+            STYLE="assets/map/styles/v1.json"
+          make map-tiles-bump-pr \
+            VERSION="${{ github.event.inputs.version }}" \
+            ENVIRONMENT=production
+
+      - name: Go-live reminder
+        run: |
+          echo "The config PR this run opened is the go-live gate."
+          echo "staging: merging it deploys the API automatically."
+          echo "production: merging it does NOT deploy; dispatch 1-PROD API on main afterwards."
