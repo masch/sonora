@@ -16,6 +16,8 @@
   },
   "scripts": {
     "test": "bunx vitest run",
-    "lint": "eslint src --max-warnings 0"
+    "lint": "eslint src --max-warnings 0",
+    "typecheck": "bun check -i",
+    "typecheck:force": "bun check -i --force"
   }
 }

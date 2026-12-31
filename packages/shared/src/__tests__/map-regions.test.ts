@@ -6,6 +6,7 @@ import {
   isMapRegionKey,
   MAP_REGIONS,
   regionForPoint,
+  type MapBbox,
 } from '../map/regions';
 
 describe('map regions', () => {
@@ -69,8 +70,8 @@ describe('bboxTuple', () => {
 describe('regionForPoint', () => {
   /** Two boxes that do not touch: `calamuchita` north-west of `otro-valle`. */
   const catalog = {
-    calamuchita: { bbox: [-64.83, -32.28, -64.66, -32.12] as const },
-    'otro-valle': { bbox: [-65.5, -33.5, -65.1, -33.1] as const },
+    calamuchita: { bbox: [-64.83, -32.28, -64.66, -32.12] as MapBbox },
+    'otro-valle': { bbox: [-65.5, -33.5, -65.1, -33.1] as MapBbox },
   };
 
   it('resolves the region whose box holds the point', () => {
@@ -133,8 +134,8 @@ describe('regionForPoint', () => {
     // Documented tie-break: the catalog is ordered, and the first key that holds
     // the point answers, so the same point always draws the same archive.
     const overlapping = {
-      first: { bbox: [-65, -33, -64, -32] as const },
-      second: { bbox: [-64.5, -32.5, -63.5, -31.5] as const },
+      first: { bbox: [-65, -33, -64, -32] as MapBbox },
+      second: { bbox: [-64.5, -32.5, -63.5, -31.5] as MapBbox },
     };
     const shared = { latitude: -32.4, longitude: -64.4 };
 

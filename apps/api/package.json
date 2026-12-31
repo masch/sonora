@@ -12,7 +12,8 @@
     "db:seed:staging": "bun src/db/seed-staging.ts",
     "db:studio": "drizzle-kit studio",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check -i",
+    "typecheck:force": "bun check -i --force",
     "lint": "eslint . --max-warnings 0"
   },
   "dependencies": {

@@ -42,7 +42,8 @@
     "web": "expo export --platform web",
     "export:web": "expo export --clear --platform web",
     "lint": "expo lint --max-warnings 0",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check -i",
+    "typecheck:force": "bun check -i --force",
     "test": "jest --passWithNoTests --watchAll=false"
   },
   "jest": {

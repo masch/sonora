@@ -263,8 +263,8 @@ deps-check: ## Validate every workspace against the root bun catalog
 	bun scripts/check-deps.ts
 
 .PHONY: scripts-typecheck
-scripts-typecheck: ## Type-check scripts/ with tsc
-	bunx tsc --project scripts/tsconfig.json --noEmit
+scripts-typecheck: ## Type-check scripts/ incrementally with bun check
+	bun check -i --project scripts/tsconfig.json
 
 .PHONY: verify-openspec-archived
 verify-openspec-archived: ## Verify completed OpenSpec changes in openspec/changes/ are archived in openspec/archived/
@@ -339,8 +339,9 @@ format-check-staged: ## Check formatting on staged files with bun fmt
 	@bun fmt --staged --check
 
 .PHONY: typecheck
-typecheck: ## Run TypeScript type checks across workspaces via Turborepo
+typecheck: ## Run TypeScript type checks across workspaces and scripts via Turborepo
 	bun run typecheck
+	$(MAKE) scripts-typecheck
 
 .PHONY: admin-dev
 admin-dev: ## Launch Expo dev server for Admin Web
@@ -1600,7 +1601,7 @@ precommit-logs-watch: ## Follow logs from last pre-commit run in real-time
 # ── CI ────────────────────────────────────────
 
 .PHONY: validate
-validate: format-staged lint typecheck api-typecheck scripts-typecheck doctor-ci test gga ## Run full development gate (tests + lint + typecheck + gga + react-doctor diff scan)
+validate: format-staged lint typecheck doctor-ci test gga ## Run full development gate (tests + lint + typecheck + gga + react-doctor diff scan)
 
 .PHONY: api-validate
 api-validate: api-test api-typecheck ## Run API tests + typecheck

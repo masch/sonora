@@ -22,7 +22,7 @@ function documentWith(key: string, features: readonly Record<string, unknown>[])
     key,
     scope: 'experience',
     collection: { type: 'FeatureCollection', features: [...features] },
-  } as MapDocument;
+  } as unknown as MapDocument;
 }
 
 const point = {
