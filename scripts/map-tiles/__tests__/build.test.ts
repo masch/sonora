@@ -883,10 +883,18 @@ describe('probeToolchain', () => {
   it('asks the same executable the tiler step runs', async () => {
     const root = mkdtempSync(join(tmpdir(), 'map-tiles-java-'));
     const previousHome = process.env.JAVA_HOME;
+    const previousPath = process.env.PATH;
     try {
       const javaHome = join(root, 'jdk');
       const calls = join(root, 'java-calls.log');
       fakeJava(join(javaHome, 'bin', 'java'), calls, 'openjdk version "21.0.2"');
+      // A real `mvn -v` runs the java in JAVA_HOME, which would append its own lines to
+      // the fake java's call log on machines that have Maven installed. A stub keeps
+      // this test about the java probe and the tiler only.
+      const bin = join(root, 'bin');
+      mkdirSync(bin, { recursive: true });
+      writeFileSync(join(bin, 'mvn'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+      process.env.PATH = `${bin}:${previousPath ?? ''}`;
       process.env.JAVA_HOME = javaHome;
 
       const probe = probeToolchain();
@@ -910,13 +918,14 @@ describe('probeToolchain', () => {
       expect(outcome.exitCode).toBe(0);
       // One `-version` from the probe, one `-jar` from the tiler: both the same executable.
       const invoked = readFileSync(calls, 'utf8').trim().split('\n');
-      console.error('INVOKED', JSON.stringify(invoked));
       expect(invoked).toHaveLength(2);
       expect(invoked[0]).toBe('-version');
       expect(invoked[1]).toContain('-jar');
     } finally {
       if (previousHome === undefined) delete process.env.JAVA_HOME;
       else process.env.JAVA_HOME = previousHome;
+      if (previousPath === undefined) delete process.env.PATH;
+      else process.env.PATH = previousPath;
       rmSync(root, { recursive: true, force: true });
     }
   });
