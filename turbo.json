@@ -16,6 +16,7 @@
     },
     "test": {
       "dependsOn": ["^test"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/assets/map/styles/v1.json"],
       "envMode": "loose"
     }
   }

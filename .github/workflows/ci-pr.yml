@@ -32,14 +32,17 @@ jobs:
               - 'apps/mobile/**'
               - 'packages/shared/**'
               - 'bun.lock'
+              - 'turbo.json'
             api:
               - 'apps/api/**'
               - 'packages/shared/**'
               - 'bun.lock'
+              - 'turbo.json'
             admin:
               - 'apps/admin/**'
               - 'packages/shared/**'
               - 'bun.lock'
+              - 'turbo.json'
             config:
               - 'bun.lock'
               - 'apps/mobile/package.json'

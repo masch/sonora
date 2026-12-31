@@ -28,7 +28,7 @@ runs:
           .turbo
           apps/*/.turbo
           packages/*/.turbo
-        key: turbo-${{ runner.os }}-${{ github.job }}-${{ hashFiles('turbo.json', 'bun.lock', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}
+        key: turbo-${{ runner.os }}-${{ github.job }}-${{ github.sha }}-${{ hashFiles('turbo.json', 'bun.lock', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}
         restore-keys: |
           turbo-${{ runner.os }}-${{ github.job }}-
 
