@@ -351,6 +351,7 @@ LOAD_ENV = scripts/load-env.sh
 test-scripts: ## Run the shell suites that pin the env loader contract
 	@sh scripts/__tests__/load-env.test.sh
 	@sh scripts/__tests__/no-secrets-in-make-output.test.sh
+	@bun test scripts/__tests__/test-changed.test.ts
 
 # Recipe prefixes for the mobile tokens: each one sources the helper into the recipe's own shell,
 # so the value reaches the CLI through the environment and never through a Make variable. The `?`

@@ -55,7 +55,15 @@ function testCommand(bun: boolean, files: string[]): string[] {
   return ['bun', 'run', 'jest', '--passWithNoTests', '--watchAll=false', ...files];
 }
 
-export function planTestRuns(changedFiles: string[]): WorkspaceRun[] {
+// A changed file that no longer exists on disk was deleted (or renamed away). Deleted
+// test files cannot be passed to a runner as file filters, so their workspace falls back
+// to its full suite — the conservative direction.
+const defaultFileExists = (relPath: string): boolean => existsSync(join(process.cwd(), relPath));
+
+export function planTestRuns(
+  changedFiles: string[],
+  fileExists: (path: string) => boolean = defaultFileExists,
+): WorkspaceRun[] {
   const changed = [...new Set(changedFiles.map((f) => f.replace(/\\/g, '/').replace(/^\.\//, '')))];
 
   const runs = new Map<WorkspaceName, WorkspaceRun>();
@@ -71,11 +79,13 @@ export function planTestRuns(changedFiles: string[]): WorkspaceRun[] {
     if (ws.name === 'shared' && sourceChanged) {
       sharedSourceChanged = true;
     }
+    const deletedTests = testFiles.filter((f) => !fileExists(`${ws.dir}/${f}`));
+    const runFull = sourceChanged || deletedTests.length > 0;
     runs.set(ws.name, {
       workspace: ws.name,
       cwd: ws.dir,
-      command: testCommand(ws.bun, sourceChanged ? [] : testFiles.sort()),
-      full: sourceChanged,
+      command: testCommand(ws.bun, runFull ? [] : testFiles.sort()),
+      full: runFull,
     });
   }
 
@@ -98,7 +108,11 @@ export function planTestRuns(changedFiles: string[]): WorkspaceRun[] {
 }
 
 export function changedFiles(root: string): string[] {
-  const diff = spawnSync('git', ['diff', '--name-only', '-z', 'HEAD'], {
+  // --no-renames: rename detection reports only the destination path, so a shared->api
+  // rename would hide the shared removal and under-select the affected workspaces. With
+  // renames disabled, the deletion appears as its own path and the deleted-test fallback
+  // above covers it.
+  const diff = spawnSync('git', ['diff', '--name-only', '--no-renames', '-z', 'HEAD'], {
     cwd: root,
     encoding: 'utf8',
   });

@@ -11,8 +11,7 @@ on:
       - 'turbo.json'
       - '.github/workflows/**'
       - 'Makefile'
-    branches:
-      - main
+      - 'make/**'
 
 permissions:
   contents: read
