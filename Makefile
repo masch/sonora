@@ -446,8 +446,8 @@ api-test-mp-staging: ## Run the integrated Mercado Pago payment status polling t
 	cd $(API_DIR) && DATABASE_URL="$$DATABASE_URL" bun src/scripts/test-mp-polling.ts
 
 .PHONY: api-typecheck
-api-typecheck: ## Run TypeScript type check for the API
-	cd $(API_DIR) && bun run typecheck
+api-typecheck: ## Run TypeScript type check for the API via Turborepo
+	bun turbo run typecheck --filter=@sonora/api
 
 .PHONY: api-deploy
 api-deploy: api-deploy-production ## Deploy Hono API to Cloudflare Workers (default = production, alias for api-deploy-production)
