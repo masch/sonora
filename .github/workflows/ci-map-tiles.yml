@@ -125,8 +125,23 @@ jobs:
           STYLE_URL: ${{ steps.artifact.outputs.style }}
         run: make map-assets-verify STYLE_URL="$STYLE_URL"
 
+      - name: Resolve Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('./node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright Chromium
+        id: playwright-cache
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
+
+      - name: Install the Chromium OS dependencies
+        run: bunx playwright install-deps chromium
+
       - name: Install the Chromium the render needs
-        run: bunx playwright install --with-deps chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: bunx playwright install chromium
 
       - name: Render the published archive with this repository's style
         run: bun test scripts/map-tiles
