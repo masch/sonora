@@ -95,6 +95,14 @@ jobs:
           bunx playwright install-deps chromium
           bunx playwright install chromium
 
+      - name: Pre-seed tiler sources
+        env:
+          PUBLISH_REGION: ${{ github.event.inputs.region }}
+        # Planetiler's own downloader does not resume and gives up after 3 stalls (qrank is the
+        # chronic offender); fetch-sources resumes with verification. This also makes a failed
+        # run leave a useful sources cache for the next one.
+        run: make map-tiles-fetch-sources REGION="$PUBLISH_REGION"
+
       - name: Publish to staging
         if: ${{ github.event.inputs.environment == 'staging' }}
         env:
