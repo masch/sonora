@@ -108,29 +108,30 @@ jobs:
             FRESH="${{ github.event.inputs.fresh == 'true' && 1 || 0 }}" \
             CHECK="${{ github.event.inputs.check == 'true' && 1 || 0 }}"
 
-      - name: Build for production
+      # Production never rebuilds: it promotes the archive staging serves, so production and
+      # staging serve byte-for-byte identical artifacts and the render check that validated the
+      # staging run stays the authority. A production dispatch therefore requires the version to
+      # exist in staging first (the skill rule: staging first, always).
+      - name: Fetch and verify the staging archive
         if: ${{ github.event.inputs.environment == 'production' }}
         env:
           PUBLISH_REGION: ${{ github.event.inputs.region }}
           PUBLISH_VERSION: ${{ github.event.inputs.version }}
+          STAGING_API: https://sonora-api-staging.sonora-api.workers.dev
+          STAGING_PUBLIC: https://sonora-api-staging.sonora-api.workers.dev/media/public
         run: |
           if [ -z "$PUBLISH_VERSION" ]; then
-            echo "Error: production publishes need an explicit VERSION (staging picks the first free one); nothing was built."
+            echo "Error: production publishes need an explicit VERSION (staging picks the first free one); nothing was fetched."
             exit 1
           fi
-          bun scripts/map-tiles/bump-version.ts --check-version="$PUBLISH_VERSION"
-          make map-tiles-toolchain
-          if [ "${{ github.event.inputs.fresh }}" = "true" ]; then
-            make map-tiles-build REGION="$PUBLISH_REGION" REFRESH_EXTRACT=1
-          else
-            make map-tiles-build REGION="$PUBLISH_REGION"
-          fi
-
-      - name: Render-check the production archive
-        if: ${{ github.event.inputs.environment == 'production' && github.event.inputs.check == 'true' }}
-        env:
-          PUBLISH_REGION: ${{ github.event.inputs.region }}
-        run: make map-tiles-render-check ARCHIVE=".tools/cache/out/$PUBLISH_REGION.pmtiles"
+          curl -sfLo ".tools/cache/out/$PUBLISH_REGION.pmtiles" \
+            "$STAGING_PUBLIC/tiles/$PUBLISH_REGION/$PUBLISH_VERSION.pmtiles"
+          curl -sfLo "assets/map/styles/$PUBLISH_VERSION.json" \
+            "$STAGING_PUBLIC/styles/$PUBLISH_VERSION.json"
+          bun scripts/map-tiles/verify-published.ts \
+            --region="$PUBLISH_REGION" --version="$PUBLISH_VERSION" \
+            --archive=".tools/cache/out/$PUBLISH_REGION.pmtiles" --api="$STAGING_API"
+          echo "verified: staging serves this exact archive for $PUBLISH_REGION $PUBLISH_VERSION"
 
       - name: Upload and open the production config PR
         if: ${{ github.event.inputs.environment == 'production' }}
@@ -143,7 +144,7 @@ jobs:
             REGION="$PUBLISH_REGION" \
             VERSION="$PUBLISH_VERSION" \
             ARCHIVE=".tools/cache/out/$PUBLISH_REGION.pmtiles" \
-            STYLE="assets/map/styles/v1.json"
+            STYLE="assets/map/styles/$PUBLISH_VERSION.json"
           make map-tiles-bump-pr \
             VERSION="$PUBLISH_VERSION" \
             ENVIRONMENT=production
