@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 import {
   CONFIG_PATHS,
+  apiCommitPreferred,
   branchName,
   commitTreeArgs,
   configVersion,
@@ -230,6 +231,15 @@ describe('the check-version command line', () => {
   });
 });
 
+describe('apiCommitPreferred', () => {
+  it('chooses the API only when Actions runs it and a token is present', () => {
+    expect(apiCommitPreferred({ GITHUB_ACTIONS: 'true', GH_TOKEN: 'tok' })).toBe(true);
+    expect(apiCommitPreferred({ GITHUB_ACTIONS: 'true' })).toBe(false);
+    expect(apiCommitPreferred({ GITHUB_ACTIONS: 'true', GH_TOKEN: '' })).toBe(false);
+    expect(apiCommitPreferred({ GH_TOKEN: 'tok' })).toBe(false);
+  });
+});
+
 describe('commitTreeArgs', () => {
   it('signs when the repository asks for it, because commit-tree signs nothing by itself', () => {
     const signed = commitTreeArgs({ tree: 't', parent: 'p', subject: 's', sign: true });
@@ -397,6 +407,87 @@ describe('bumpVersion', () => {
       expect(result.ok).toBe(true);
       expect(result.message).toContain('already exists');
       expect(calls.filter((call) => call.file === 'gh')).toHaveLength(0);
+    } finally {
+      rmSync(repo.root, { recursive: true, force: true });
+    }
+  });
+
+  it('writes the commit through the GitHub API under Actions, with no branch or push of its own', async () => {
+    const repo = scratchRepo();
+    const { calls, run, fetchStatus } = recorder();
+    try {
+      const result = await bumpVersion(
+        { environment: 'staging', version: 'v2', region: 'calamuchita', archivePath: null },
+        {
+          run,
+          fetchStatus,
+          repoRoot: repo.root,
+          git: realGit(repo.root),
+          useApiCommit: true,
+        },
+      );
+
+      expect(result.ok, `bumpVersion said: ${result.message ?? 'ok'}`).toBe(true);
+      expect(result.prUrl).toBe('https://github.com/masch/sonora/pull/999');
+
+      // The mutation carries the bump alone, base64-encoded, with main as the expected head.
+      const repoId = calls.find((call) => call.args[0] === 'repo');
+      expect(repoId?.args).toContain('--json');
+      const mutation = calls.find((call) => call.args[0] === 'api');
+      expect(mutation).toBeDefined();
+      const argv = mutation?.args ?? [];
+      expect(argv.some((arg) => arg.includes('createCommitOnBranch'))).toBe(true);
+      expect(argv).toContain(
+        `input[expectedHeadOid]=${realGit(repo.root)(['rev-parse', 'origin/main']).trim()}`,
+      );
+      expect(argv).toContain(`input[branchName]=refs/heads/${branchName('staging', 'v2')}`);
+      const contents = argv.find((arg) =>
+        arg.startsWith('input[fileChanges][additions][0][contents]='),
+      );
+      expect(contents).toBeDefined();
+      const config = Buffer.from(
+        contents!.slice('input[fileChanges][additions][0][contents]='.length),
+        'base64',
+      ).toString('utf8');
+      expect(config).toContain('MAP_ARTIFACT_VERSION = "v2"');
+      expect(config).not.toContain('local edit');
+
+      // The API path builds no local branch and pushes nothing: the mutation does both.
+      expect(calls.filter((call) => call.args.includes('push'))).toHaveLength(0);
+      expect(calls.filter((call) => call.args.includes('branch'))).toHaveLength(0);
+      // And the PR is opened from that branch against main, as on the local path.
+      const pr = calls.find((call) => call.args[0] === 'pr');
+      expect(pr?.args).toContain('chore/map-artifact-version-staging-v2');
+    } finally {
+      rmSync(repo.root, { recursive: true, force: true });
+    }
+  });
+
+  it('stops when the API commit is refused, instead of falling back to an unsigned one', async () => {
+    const repo = scratchRepo();
+    const { calls, run, fetchStatus } = recorder();
+    try {
+      const result = await bumpVersion(
+        { environment: 'staging', version: 'v2', region: 'calamuchita', archivePath: null },
+        {
+          run: async (command) => {
+            if (command.args[0] === 'api') {
+              return { exitCode: 1, stdout: '', stderr: 'Ref name is not a branch' };
+            }
+            return run(command);
+          },
+          fetchStatus,
+          repoRoot: repo.root,
+          git: realGit(repo.root),
+          useApiCommit: true,
+        },
+      );
+
+      expect(result.ok).toBe(false);
+      expect(result.message).toContain('createCommitOnBranch');
+      expect(result.message).toContain('Ref name is not a branch');
+      // No local unsigned commit quietly replaced the failed API one.
+      expect(calls.filter((call) => call.args.includes('push'))).toHaveLength(0);
     } finally {
       rmSync(repo.root, { recursive: true, force: true });
     }

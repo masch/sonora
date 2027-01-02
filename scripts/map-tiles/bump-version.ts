@@ -16,6 +16,12 @@
  * (`GIT_INDEX_FILE`) against `origin/main` and written straight to its branch, so an operator's
  * uncommitted work is never carried into the config PR and no checkout moves under the editor.
  *
+ * **Where the commit is written depends on the run.** Locally it is `git commit-tree` plumbing,
+ * GPG-signed when the repository asks. Under Actions with a token present (`apiCommitPreferred`),
+ * it is written through GitHub's `createCommitOnBranch` instead, so GitHub signs it natively —
+ * the Actions token cannot produce a signature, and `required_signatures` on `main` would block
+ * the merge otherwise. Both paths end in the same `gh pr create`.
+ *
  * Usage:
  *   bun scripts/map-tiles/bump-version.ts --version=v2 [--environment=staging] \
  *     [--region=calamuchita] [--archive=<cache>/out/calamuchita.pmtiles]
@@ -81,6 +87,8 @@ export interface BumpDeps {
   git?: (args: string[]) => string;
   repoRoot?: string;
   dryRun?: boolean;
+  /** Overrides where the commit is written: GitHub's API instead of local git plumbing. */
+  useApiCommit?: boolean;
 }
 
 export interface BumpResult {
@@ -253,6 +261,18 @@ export function commitTreeArgs(input: {
   ];
 }
 
+/**
+ * Whether the config commit should be written through GitHub's API instead of local git.
+ *
+ * Under Actions the `GITHUB_TOKEN` signs nothing: a commit made with local git plumbing carries
+ * no signature, and `required_signatures` on `main` then blocks the config PR's merge. Commits
+ * written through `createCommitOnBranch` are signed by GitHub itself, with no signing key in
+ * CI, so when the run is an Actions one with a token present, the API is how the commit lands.
+ */
+export function apiCommitPreferred(env: { GITHUB_ACTIONS?: string; GH_TOKEN?: string }): boolean {
+  return env.GITHUB_ACTIONS === 'true' && (env.GH_TOKEN ?? '').length > 0;
+}
+
 /** The production seams: a real process runner, the repository's own git, and its root. */
 function defaultRun(): RunCommand {
   return async (command) => {
@@ -372,6 +392,7 @@ export async function bumpVersion(input: BumpInput, deps: BumpDeps = {}): Promis
 
   const indexDir = mkdtempSync(join(tmpdir(), 'map-tiles-bump-index-'));
   const indexEnv = { GIT_INDEX_FILE: join(indexDir, 'index') };
+  const useApiCommit = deps.useApiCommit ?? apiCommitPreferred(process.env);
   try {
     const blob = await run({
       file: 'git',
@@ -399,6 +420,51 @@ export async function bumpVersion(input: BumpInput, deps: BumpDeps = {}): Promis
         return { ok: false, message: `git ${step.args[0]} failed: ${result.stderr.trim()}` };
       }
       if (step.args[0] === 'write-tree') tree = result.stdout.trim();
+    }
+
+    if (useApiCommit) {
+      // GitHub signs API-written commits itself, so the config PR passes `required_signatures` on
+      // `main` with no signing key in CI. The mutation creates or force-updates the branch in the
+      // same call, which is why there is no local branch and no push on this path.
+      const repoId = await run({
+        file: 'gh',
+        args: ['repo', 'view', '--json', 'id', '-q', '.id'],
+        cwd: repoRoot,
+      });
+      if (repoId.exitCode !== 0) {
+        return { ok: false, message: `gh repo view failed: ${repoId.stderr.trim()}` };
+      }
+
+      const committed = await run({
+        file: 'gh',
+        args: [
+          'api',
+          'graphql',
+          '-f',
+          'query=mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }',
+          '-f',
+          `input[branchName]=refs/heads/${branch}`,
+          '-f',
+          `input[repositoryId]=${repoId.stdout.trim()}`,
+          '-f',
+          `input[expectedHeadOid]=${parent}`,
+          '-f',
+          `input[message][headline]=${commitSubject(input.version)}`,
+          '-f',
+          `input[fileChanges][additions][0][path]=${path}`,
+          '-f',
+          `input[fileChanges][additions][0][contents]=${Buffer.from(next, 'utf8').toString('base64')}`,
+        ],
+        cwd: repoRoot,
+      });
+      if (committed.exitCode !== 0) {
+        return {
+          ok: false,
+          message: `gh api graphql (createCommitOnBranch) failed: ${committed.stderr.trim() || committed.stdout.trim()}`,
+        };
+      }
+
+      return await openPullRequest(input, { branch, body, repoRoot, run, indexDir });
     }
 
     let sign = false;
@@ -439,44 +505,59 @@ export async function bumpVersion(input: BumpInput, deps: BumpDeps = {}): Promis
       return { ok: false, message: `git push failed: ${pushed.stderr.trim()}` };
     }
 
-    const bodyPath = join(indexDir, 'pr.md');
-    writeFileSync(bodyPath, body);
-    const opened = await run({
-      file: 'gh',
-      args: [
-        'pr',
-        'create',
-        '--base',
-        'main',
-        '--head',
-        branch,
-        '--title',
-        prTitle(input.version),
-        '--body-file',
-        bodyPath,
-        '--label',
-        'type:chore',
-      ],
-      cwd: repoRoot,
-    });
-
-    if (opened.exitCode !== 0) {
-      // A PR for this head that already exists is the state a re-run wants, not a failure — and
-      // which stream carries that sentence is `gh`'s business, not ours.
-      const said = `${opened.stderr}\n${opened.stdout}`;
-      if (/already exists/i.test(said)) {
-        return { ok: true, branch, message: `a pull request for ${branch} already exists` };
-      }
-      return {
-        ok: false,
-        message: `gh pr create failed: ${said.trim() || 'the command exited non-zero and said nothing'}`,
-      };
-    }
-
-    return { ok: true, branch, prUrl: opened.stdout.trim() || undefined };
+    return await openPullRequest(input, { branch, body, repoRoot, run, indexDir });
   } finally {
     rmSync(indexDir, { recursive: true, force: true });
   }
+}
+
+/** The PR that puts the pushed branch in front of a human, shared by both commit paths. */
+async function openPullRequest(
+  input: BumpInput,
+  context: {
+    branch: string;
+    body: string;
+    repoRoot: string;
+    run: RunCommand;
+    indexDir: string;
+  },
+): Promise<BumpResult> {
+  const { branch, body, repoRoot, run, indexDir } = context;
+  const bodyPath = join(indexDir, 'pr.md');
+  writeFileSync(bodyPath, body);
+  const opened = await run({
+    file: 'gh',
+    args: [
+      'pr',
+      'create',
+      '--base',
+      'main',
+      '--head',
+      branch,
+      '--title',
+      prTitle(input.version),
+      '--body-file',
+      bodyPath,
+      '--label',
+      'type:chore',
+    ],
+    cwd: repoRoot,
+  });
+
+  if (opened.exitCode !== 0) {
+    // A PR for this head that already exists is the state a re-run wants, not a failure — and
+    // which stream carries that sentence is `gh`'s business, not ours.
+    const said = `${opened.stderr}\n${opened.stdout}`;
+    if (/already exists/i.test(said)) {
+      return { ok: true, branch, message: `a pull request for ${branch} already exists` };
+    }
+    return {
+      ok: false,
+      message: `gh pr create failed: ${said.trim() || 'the command exited non-zero and said nothing'}`,
+    };
+  }
+
+  return { ok: true, branch, prUrl: opened.stdout.trim() || undefined };
 }
 
 const USAGE = [
